@@ -530,7 +530,7 @@ button.chg.on{box-shadow:0 0 0 2px var(--ground), 0 0 0 4px var(--hl);}
 
 /* 画面右上に出る版数。ファイルを更新したらここを1つ上げます。
    表示されている数字で、新しいファイルが読み込まれているか確認できます。 */
-const BUILD = "v146";
+const BUILD = "v147";
 
 /* ================= 接続先 ================= */
 /* ★ Apps Script の「ウェブアプリのURL」（/exec で終わるもの）をここに貼ってください。
@@ -1416,13 +1416,15 @@ function threadLinks(t){
   const th = t.threads;
   if (!th) return [];
   const out = [];
-  const pairs = [[th.src, th.bid ? '入札' : '見積'], [th.award, th.bid ? '落札' : '受注']];
+  /* ★v147 札は1つにまとめ、名前は「Slackで開く」にします。開くのは落札・受注スレッド (無ければ入札・見積スレッド)。
+     入札スレッドへは、落札スレッドの親に貼ってあるリンクからたどれるためです (本人 12/9「一本化でいいかな」「Slackで開く だわ」) */
+  const pairs = [th.award ? [th.award, 'award'] : [th.src, 'src']];
   pairs.forEach(function(p){
     if (!p[0] || !/^https:\/\/[a-z0-9-]+\.slack\.com\/archives\//.test(p[0])) return;
     const a = document.createElement('a');
     a.className = 'thr';
     /* ★v146 スマホの落札・受注スレッドは、自社確認用番号で検索した状態で開きます */
-    const app = (p === pairs[1] && IS_PHONE && slackSearchUrl(t.code, th.team)) || slackAppUrl(p[0], th.team);
+    const app = (p[1] === 'award' && IS_PHONE && slackSearchUrl(t.code, th.team)) || slackAppUrl(p[0], th.team);
     if (app){
       a.href = app;
     } else {
@@ -1430,7 +1432,7 @@ function threadLinks(t){
       a.target = '_blank';
       a.rel = 'noopener';
     }
-    a.textContent = p[1] + 'スレッド ↗';
+    a.textContent = 'Slackで開く ↗';
     a.addEventListener('click', function(e){ e.stopPropagation(); });
     out.push(a);
   });
