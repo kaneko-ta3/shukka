@@ -530,7 +530,7 @@ button.chg.on{box-shadow:0 0 0 2px var(--ground), 0 0 0 4px var(--hl);}
 
 /* 画面右上に出る版数。ファイルを更新したらここを1つ上げます。
    表示されている数字で、新しいファイルが読み込まれているか確認できます。 */
-const BUILD = "v144";
+const BUILD = "v146";
 
 /* ================= 接続先 ================= */
 /* ★ Apps Script の「ウェブアプリのURL」（/exec で終わるもの）をここに貼ってください。
@@ -1401,15 +1401,28 @@ function slackAppUrl(url, team){
   const q = /[?&]thread_ts=(\d{10}\.\d{6})/.exec(url);
   return 'slack://channel?team=' + team + '&id=' + m[1] + '&message=' + ts + '&thread_ts=' + (q ? q[1] : ts);
 }
+/* ★v146 スマホの Slack アプリは、リンクのチャンネルの所しか読まず、スレッドまで開きません (12/9 に Android で10通り試した)。
+   代わりに、検索した状態で開く形 (slack://search) は開けたので、落札・受注スレッドは自社確認用番号で検索して開きます。
+   落札処理が落札スレッドに「自社確認番号: 〜」と書くので、番号で検索すればそのスレッドが出ます。
+   入札・見積スレッドには番号が書かれないので、今までどおりチャンネルを開きます */
+const IS_PHONE = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '')
+  || (/Macintosh/.test(navigator.userAgent || '') && navigator.maxTouchPoints > 1);
+function slackSearchUrl(code, team){
+  const c = String(code == null ? '' : code).trim();
+  if (!team || !/^T[A-Z0-9]+$/.test(team) || !/^\d{6,}$/.test(c)) return '';
+  return 'slack://search?team=' + team + '&query=' + encodeURIComponent(c);
+}
 function threadLinks(t){
   const th = t.threads;
   if (!th) return [];
   const out = [];
-  [[th.src, th.bid ? '入札' : '見積'], [th.award, th.bid ? '落札' : '受注']].forEach(function(p){
+  const pairs = [[th.src, th.bid ? '入札' : '見積'], [th.award, th.bid ? '落札' : '受注']];
+  pairs.forEach(function(p){
     if (!p[0] || !/^https:\/\/[a-z0-9-]+\.slack\.com\/archives\//.test(p[0])) return;
     const a = document.createElement('a');
     a.className = 'thr';
-    const app = slackAppUrl(p[0], th.team);
+    /* ★v146 スマホの落札・受注スレッドは、自社確認用番号で検索した状態で開きます */
+    const app = (p === pairs[1] && IS_PHONE && slackSearchUrl(t.code, th.team)) || slackAppUrl(p[0], th.team);
     if (app){
       a.href = app;
     } else {
