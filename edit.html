@@ -25,6 +25,7 @@
   --ship:#F2D64B; --ship-ink:#3A2E00; --ship-soft:#3B3512;
   /* ほかの業務（Googleカレンダーの参考表示）＝ライラック */
   --misc:#D0C7F4; --misc-ink:#221A47; --misc-soft:#2E2752;
+  --hl:#FFE03A; --hl-ink:#1F1A00;   /* ★v134 変更ありの札の地と、変わった所の字の黄色 */
   --warn:#D9A445; --warn-soft:#30260F; --danger:#E4695C; --danger-soft:#391C19;
   /* 出荷手配が要るのに未手配。期限切れの赤と「ラベル未発行」の橙の中間で、
      赤に寄せた色。ラベル未発行より強く見せます */
@@ -420,6 +421,18 @@ body.resizing{cursor:col-resize; user-select:none;}
 .dv-lim span.arrange{background:var(--arr-soft); color:var(--arr); font-weight:700;}
 .dv-lim span.alloc{background:var(--fee-soft); color:var(--fee); font-weight:700;}
 /* 自社配送。色の意味（警告・済）を持たせない、白い枠だけの印です */
+/* ★v133 変更ありの札と、押すと出る前と後 */
+/* 札は押すと前と後の一覧が出るボタンなので、黄色の地で目立たせます (本人 12/9) */
+button.chg{font:inherit; font-size:12px; font-weight:700; color:var(--hl-ink); background:var(--hl);
+  border:0; border-radius:3px; padding:2px 8px; cursor:pointer; white-space:nowrap; min-height:0; line-height:1.4;}
+button.chg.on{box-shadow:0 0 0 2px var(--ground), 0 0 0 4px var(--hl);}
+.chg-box{margin-top:6px; padding:8px 10px; border:2px solid var(--hl); border-radius:5px;
+  font-size:13px; line-height:1.55; color:var(--ink);}
+.chg-row{white-space:pre-wrap; word-break:break-all;}
+/* ★v133 スレッドを開く札。自社配送と同じ白い枠に、押せる印の ↗ */
+.dv-lim a.thr{font-family:"IBM Plex Mono",monospace; font-size:10.5px; font-weight:700; padding:1px 6px;
+  border-radius:3px; color:var(--ink); text-decoration:none; white-space:nowrap;
+  box-shadow:inset 0 0 0 1px var(--line-strong);}
 .dv-lim span.jisha, .chip .lim span.jisha{background:transparent; color:var(--ink);
   box-shadow:inset 0 0 0 1px var(--line-strong); font-weight:700;}
 .dv-lim span.over{background:var(--danger); color:#fff;}
@@ -505,6 +518,9 @@ body.resizing{cursor:col-resize; user-select:none;}
   font-size:13.5px; flex:none; margin-left:auto; padding-left:10px;}
 .dv-mat .miss{color:var(--warn); font-weight:700;}
 .dv-mats .warn{font-size:11.5px; color:var(--warn); font-weight:700;}
+/* ★v134 変更ありの札が付いた案件で、札が付いた後に変わった所。地はそのままで字を黄色にします (本人 12/9「目立ちすぎ」) */
+.dv-sku .hl, .dv-mat .q.hl{color:var(--hl);}
+.dv-mat.hl .c, .dv-mat.hl .n, .dv-mat.hl .q{color:var(--hl);}
 /* 作業費。モノではないので取りに行く資材と見分けられるようにします */
 .dv-mat.fee .c, .dv-mat.fee .n, .dv-mat.fee .q{color:var(--fee)}
 /* 作業費は金額なので、数字を等幅・太めにして読みやすくします */
@@ -787,7 +803,7 @@ body.resizing{cursor:col-resize; user-select:none;}
 (function(){
 "use strict";
 
-const BUILD = "v132";
+const BUILD = "v134";
 
 /* ================= 接続先 ================= */
 const API = window.SHUKKA_API || "";
@@ -2170,6 +2186,14 @@ function dayRow(t){
     lim.appendChild(ag);
   }
 
+  /* ★v133 スレッドを開く札 */
+  threadLinks(t).forEach(function(a){ lim.appendChild(a); });
+  /* ★v133 変更ありの札 */
+  const cc = chgChip(t);
+  if (cc) lim.appendChild(cc);
+  const cb = chgBox(t, function(){ return tasks; });
+  if (cb) lim.after(cb);
+
   /* メモ。資材より上に出します */
   el.querySelector(".dv-memo-slot").replaceWith(memoEl(t));
 
@@ -2254,6 +2278,60 @@ function memoShow(s){
   return memoNorm(s).split('\n').map(function(l){
     return MEMO_MARK.test(l) ? '・' + l.replace(MEMO_MARK, '') : l;
   }).join('\n');
+}
+
+/* ★v133 案件の Slack スレッドを開く札。入札案件は「入札」「落札」、卸売・OEM は「見積」「受注」。
+   作業の前に、日付・内容物・仕様書との食い違いをスレッドで確かめられるようにします (12/9)。
+   URL は落札処理が出荷指示に書き、サーバーが Slack のスレッドの形のものだけ渡してきます */
+function threadLinks(t){
+  const th = t.threads;
+  if (!th) return [];
+  const out = [];
+  [[th.src, th.bid ? '入札' : '見積'], [th.award, th.bid ? '落札' : '受注']].forEach(function(p){
+    if (!p[0] || !/^https:\/\/[a-z0-9-]+\.slack\.com\/archives\//.test(p[0])) return;
+    const a = document.createElement('a');
+    a.className = 'thr';
+    a.href = p[0];
+    a.target = '_blank';
+    a.rel = 'noopener';
+    a.textContent = p[1] + 'スレッド ↗';
+    a.addEventListener('click', function(e){ e.stopPropagation(); });
+    out.push(a);
+  });
+  return out;
+}
+
+/* ★v133 変更ありの札。見張りが、内容物・メモ・置いた案件のほかの欄が変わったのを見つけた案件に付きます。
+   札を押すと前と後が出ます。出荷を完了にすると外れます (確認のボタンは置きません。本人 12/9)。
+   開いているかどうかは自社確認用番号ごとに覚え、描き直しても閉じないようにします */
+const CHG_OPEN = {};
+/* ★v134 変わった所を黄色にするための引き。GAS の matKey_ と同じ揺れの吸収です */
+function chgKey(s){ return String(s == null ? '' : s).replace(/[\s　]+/g, '').toLowerCase(); }
+function chgHl(t){ return (t && !t.done && t.chg && t.chg.hl) || {c: {}, m: {}}; }
+
+function chgChip(t){
+  if (!t.chg || !t.code || t.done) return null;   // 完了したタスクには出しません
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'chg' + (CHG_OPEN[t.code] ? ' on' : '');
+  /* 2回目からは回数も出します。黄色が付いたままでも、新しい変更が来たと分かるように */
+  b.textContent = '変更あり' + (t.chg.n > 1 ? ' ' + t.chg.n + '回' : '') + (t.chg.at ? ' ' + md(t.chg.at) : '');
+  b.addEventListener('click', function(e){ e.stopPropagation(); CHG_OPEN[t.code] = !CHG_OPEN[t.code]; render(); });
+  return b;
+}
+function chgBox(t, all){
+  if (!t.chg || !t.code || t.done || !CHG_OPEN[t.code]) return null;
+  const box = document.createElement('div');
+  box.className = 'chg-box';
+  /* 新しい順。変わった日を頭に付けます */
+  (t.chg.ch || []).slice().reverse().forEach(function(c){
+    const r = document.createElement('div');
+    r.className = 'chg-row';
+    r.textContent = (c.at ? md(c.at) + '　' : '') + c.f + '：'
+      + (c.o === undefined ? c.n : (c.o || '（空）') + ' → ' + (c.n || '（空）'));
+    box.appendChild(r);
+  });
+  return box;
 }
 
 function memoEl(j){
@@ -2448,6 +2526,10 @@ function buildSkus(box, t){
     row.querySelector(".nm").textContent = x.name || "";
     const q = (x.rest !== null && x.rest !== undefined) ? x.rest : x.need;
     row.querySelector(".qty").textContent = (q === null || q === undefined) ? "" : ("残り" + q);
+    /* ★v134 札が付いた後に、内容物のSKUが入った・数が変わった */
+    const hc = (chgHl(t).c || {})[chgKey(x.sku)];
+    if (hc === "add") row.querySelector(".code").classList.add("hl");
+    else if (hc === "qty") row.querySelector(".qty").classList.add("hl");
 
     /* ★v126 完了したものは切り替えません（上の buildChipSkus と同じ理由） */
     if (t.done){
@@ -2463,7 +2545,7 @@ function buildSkus(box, t){
        出せなかったときは理由を出します。黙って空欄にすると
        「資材が要らない」と読めてしまうためです */
     if (!x.skip){
-      if ((x.mats || []).length) box.appendChild(matsEl(x.mats));
+      if ((x.mats || []).length) box.appendChild(matsEl(x.mats, (chgHl(t).m || {})[chgKey(x.sku)]));
       else if (x.matNote){
         const w = document.createElement("div");
         w.className = "dv-mats";
@@ -2478,7 +2560,8 @@ function buildSkus(box, t){
 }
 
 /* 資材の一覧。数量は「1箱あたり」です（製造の方に見せる都合上、掛け算しません） */
-function matsEl(mats){
+function matsEl(mats, hm){
+  hm = hm || {};
   const box = document.createElement("div");
   box.className = "dv-mats";
   const h = document.createElement("div");
@@ -2500,6 +2583,10 @@ function matsEl(mats){
     }
     r.querySelector(".q").textContent =
       (m.qty === null || m.qty === undefined) ? "" : ("×" + m.qty);
+    /* ★v134 札が付いた後に入った資材は行ごと、数だけ変わったものは数を黄色に */
+    const h = hm[chgKey(m.sku)];
+    if (h === "add") r.classList.add("hl");
+    else if (h === "qty") r.querySelector(".q").classList.add("hl");
     box.appendChild(r);
   });
   return box;
