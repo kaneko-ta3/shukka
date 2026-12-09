@@ -805,7 +805,7 @@ button.chg.on{box-shadow:0 0 0 2px var(--ground), 0 0 0 4px var(--hl);}
 (function(){
 "use strict";
 
-const BUILD = "v140";
+const BUILD = "v141";
 
 /* ================= 接続先 ================= */
 const API = window.SHUKKA_API || "";
@@ -1146,7 +1146,6 @@ function render(){
   if (MEMO_FOCUS){ RENDER_LATER = true; return; }
   RENDER_LATER = false;
   renderCal(); renderPool("m"); renderPool("s"); renderDone(); renderSummary();
-  slackTestBar();
   if (openDay || statView) renderDayView(); }
 
 /* ★v114 製造と出荷を分けて数えます（前は合計でした） */
@@ -2320,34 +2319,6 @@ function threadLinks(t){
     out.push(a);
   });
   return out;
-}
-var SLACK_TEST = location.hash === '#slacktest';
-/* ★v140 一時の試し。アドレスの最後が #slacktest のときだけ、画面の一番上に、スマホでスレッドまで開く形を探す札を4つ出します。
-   どのタスクかを探さなくて済むように、落札・受注スレッドがある最初のタスクを使います。確かめたら消します (12/9) */
-function slackTestBar(){
-  if (!SLACK_TEST || document.getElementById('slack-test')) return;
-  const t = tasks.find(function(x){ return x.threads && x.threads.award && x.threads.team; });
-  if (!t) return;
-  const m = /\/archives\/([A-Z0-9]+)\/p(\d{10})(\d{6})/.exec(t.threads.award);
-  if (!m) return;
-  const c = m[1], ts = m[2] + '.' + m[3], T = t.threads.team;
-  const bar = document.createElement('div');
-  bar.id = 'slack-test';
-  bar.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:9999;display:flex;flex-wrap:wrap;gap:10px;align-items:center;'
-    + 'padding:12px;background:#FFE03A;color:#1F1A00;font-weight:700;font-size:15px;';
-  bar.appendChild(document.createTextNode('試し：' + (t.name || '') + ' の落札スレッド'));
-  [['試A', 'slack://channel?team=' + T + '&id=' + c + '&thread_ts=' + ts],
-   ['試B', 'slack://thread?team=' + T + '&id=' + c + '&thread_ts=' + ts],
-   ['試C', 'https://app.slack.com/client/' + T + '/' + c + '/thread/' + c + '-' + ts],
-   ['試D', 'slack://channel?team=' + T + '&id=' + c + '&message=' + ts + '&thread_ts=' + ts + '&reply=1']
-  ].forEach(function(v){
-    const a = document.createElement('a');
-    a.href = v[1];
-    a.textContent = v[0];
-    a.style.cssText = 'padding:10px 16px;border-radius:6px;background:#1F1A00;color:#FFE03A;text-decoration:none;';
-    bar.appendChild(a);
-  });
-  document.body.appendChild(bar);
 }
 /* ★v135 スレッドの札2つを1つの行にまとめます。
    並べて置くと、窓の幅によって2つ目だけ次の行に落ちて崩れて見えたため (本人 12/9) */
