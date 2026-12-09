@@ -805,7 +805,7 @@ button.chg.on{box-shadow:0 0 0 2px var(--ground), 0 0 0 4px var(--hl);}
 (function(){
 "use strict";
 
-const BUILD = "v136";
+const BUILD = "v137";
 
 /* ================= 接続先 ================= */
 const API = window.SHUKKA_API || "";
@@ -2286,14 +2286,12 @@ function memoShow(s){
 /* ★v133 案件の Slack スレッドを開く札。入札案件は「入札」「落札」、卸売・OEM は「見積」「受注」。
    作業の前に、日付・内容物・仕様書との食い違いをスレッドで確かめられるようにします (12/9)。
    URL は落札処理が出荷指示に書き、サーバーが Slack のスレッドの形のものだけ渡してきます */
-/* ★v136 PC では、Slack アプリ用のリンク (slack://) にして、ブラウザを通らずアプリでスレッドを開きます。
-   ブラウザに Slack のログインが無くても開けるようにするためです (本人 12/9。この PC でスレッドまで開くのを確かめた)。
-   スマホ・タブレットと、ワークスペースの番号が来ていないときは、今までどおり https のリンクです */
+/* ★v136 Slack アプリ用のリンク (slack://) にして、ブラウザを通らずアプリでスレッドを開きます。
+   ブラウザに Slack のログインが無くても開けるようにするためです (本人 12/9。PC でスレッドまで開くのを確かめた)。
+   ★v137 スマホも同じにしました。https のままだとスマホはブラウザが開いたため (本人 12/9)。
+   ワークスペースの番号が来ていないときだけ、今までどおり https のリンクです */
 function slackAppUrl(url, team){
   if (!team || !/^T[A-Z0-9]+$/.test(team)) return '';
-  const ua = navigator.userAgent || '';
-  if (/Android|iPhone|iPad|iPod|Mobile/i.test(ua)) return '';
-  if (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) return '';
   const m = /\/archives\/([A-Z0-9]+)\/p(\d{10})(\d{6})/.exec(url);
   if (!m) return '';
   const ts = m[2] + '.' + m[3];
