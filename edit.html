@@ -805,7 +805,7 @@ button.chg.on{box-shadow:0 0 0 2px var(--ground), 0 0 0 4px var(--hl);}
 (function(){
 "use strict";
 
-const BUILD = "v142";
+const BUILD = "v143";
 
 /* ================= 接続先 ================= */
 const API = window.SHUKKA_API || "";
@@ -2299,27 +2299,28 @@ function slackAppUrl(url, team){
   const q = /[?&]thread_ts=(\d{10}\.\d{6})/.exec(url);
   return 'slack://channel?team=' + team + '&id=' + m[1] + '&message=' + ts + '&thread_ts=' + (q ? q[1] : ts);
 }
-/* ★v142 一時の試し。アドレスの最後が #slacktest のときだけ、画面の一番上に、Android でスレッドまで開く形を探す札を出します。
+/* ★v143 一時の試し。アドレスの最後が #slacktest のときだけ、画面の一番上に、Android でスレッドまで開く形を探す札を出します。
    落札・受注スレッドがある最初のタスクを使います。確かめたら消します (12/9) */
-var SLACK_TEST = location.hash === '#slacktest';
+/* 試すスレッドの親と返信の番号は、アドレスの # の後ろで渡します (#slacktest&r=親&p=返信)。画面のファイルには書きません */
+var SLACK_TEST = /^#slacktest/.test(location.hash);
+var SLACK_TEST_Q = new URLSearchParams(location.hash.replace(/^#slacktest&?/, ''));
 function slackTestBar(){
   if (!SLACK_TEST || document.getElementById('slack-test')) return;
-  const t = tasks.find(function(x){ return x.threads && x.threads.award && x.threads.team; });
+  const root = SLACK_TEST_Q.get('r') || '', rp = SLACK_TEST_Q.get('p') || '';
+  if (!/^\d{16}$/.test(root) || !/^\d{10}\.\d{6}$/.test(rp)) return;
+  const t = tasks.find(function(x){ return x.threads && x.threads.team && (x.threads.award || '').indexOf('/p' + root) >= 0; });
   if (!t) return;
   const m = /^https:\/\/([a-z0-9-]+\.slack\.com)\/archives\/([A-Z0-9]+)\/p(\d{10})(\d{6})/.exec(t.threads.award);
   if (!m) return;
-  const host = m[1], c = m[2], ts = m[3] + '.' + m[4], T = t.threads.team;
-  const path = host + '/archives/' + c + '/p' + m[3] + m[4];
-  const end = ';package=com.Slack;end';
+  const c = m[2], ts = m[3] + '.' + m[4], T = t.threads.team;
   const bar = document.createElement('div');
   bar.id = 'slack-test';
   bar.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:9999;display:flex;flex-wrap:wrap;gap:10px;align-items:center;'
     + 'padding:12px;background:#FFE03A;color:#1F1A00;font-weight:700;font-size:15px;';
   bar.appendChild(document.createTextNode('試し：' + (t.name || '') + ' の落札スレッド'));
-  [['試1', 'intent://' + path + '#Intent;scheme=https' + end],
-   ['試2', 'intent://' + path + '?thread_ts=' + ts + '&cid=' + c + '#Intent;scheme=https' + end],
-   ['試3', 'intent://app.slack.com/client/' + T + '/' + c + '/thread/' + c + '-' + ts + '#Intent;scheme=https' + end],
-   ['試4', 'intent://channel?team=' + T + '&id=' + c + '&message=' + ts + '&thread_ts=' + ts + '#Intent;scheme=slack' + end]
+  [['試5', 'slack://channel?team=' + T + '&id=' + c + '&message=' + rp + '&thread_ts=' + ts],
+   ['試6', 'slack://channel?team=' + T + '&id=' + c + '&message=' + rp],
+   ['試7', 'intent://slack.com/app_redirect?team=' + T + '&channel=' + c + '#Intent;scheme=https;package=com.Slack;end']
   ].forEach(function(v){
     const a = document.createElement('a');
     a.href = v[1];
