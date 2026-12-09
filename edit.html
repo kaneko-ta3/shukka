@@ -805,7 +805,7 @@ button.chg.on{box-shadow:0 0 0 2px var(--ground), 0 0 0 4px var(--hl);}
 (function(){
 "use strict";
 
-const BUILD = "v135";
+const BUILD = "v136";
 
 /* ================= 接続先 ================= */
 const API = window.SHUKKA_API || "";
@@ -2286,6 +2286,20 @@ function memoShow(s){
 /* ★v133 案件の Slack スレッドを開く札。入札案件は「入札」「落札」、卸売・OEM は「見積」「受注」。
    作業の前に、日付・内容物・仕様書との食い違いをスレッドで確かめられるようにします (12/9)。
    URL は落札処理が出荷指示に書き、サーバーが Slack のスレッドの形のものだけ渡してきます */
+/* ★v136 PC では、Slack アプリ用のリンク (slack://) にして、ブラウザを通らずアプリでスレッドを開きます。
+   ブラウザに Slack のログインが無くても開けるようにするためです (本人 12/9。この PC でスレッドまで開くのを確かめた)。
+   スマホ・タブレットと、ワークスペースの番号が来ていないときは、今までどおり https のリンクです */
+function slackAppUrl(url, team){
+  if (!team || !/^T[A-Z0-9]+$/.test(team)) return '';
+  const ua = navigator.userAgent || '';
+  if (/Android|iPhone|iPad|iPod|Mobile/i.test(ua)) return '';
+  if (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) return '';
+  const m = /\/archives\/([A-Z0-9]+)\/p(\d{10})(\d{6})/.exec(url);
+  if (!m) return '';
+  const ts = m[2] + '.' + m[3];
+  const q = /[?&]thread_ts=(\d{10}\.\d{6})/.exec(url);
+  return 'slack://channel?team=' + team + '&id=' + m[1] + '&message=' + ts + '&thread_ts=' + (q ? q[1] : ts);
+}
 function threadLinks(t){
   const th = t.threads;
   if (!th) return [];
@@ -2294,9 +2308,14 @@ function threadLinks(t){
     if (!p[0] || !/^https:\/\/[a-z0-9-]+\.slack\.com\/archives\//.test(p[0])) return;
     const a = document.createElement('a');
     a.className = 'thr';
-    a.href = p[0];
-    a.target = '_blank';
-    a.rel = 'noopener';
+    const app = slackAppUrl(p[0], th.team);
+    if (app){
+      a.href = app;
+    } else {
+      a.href = p[0];
+      a.target = '_blank';
+      a.rel = 'noopener';
+    }
     a.textContent = p[1] + 'スレッド ↗';
     a.addEventListener('click', function(e){ e.stopPropagation(); });
     out.push(a);
