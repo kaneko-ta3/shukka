@@ -805,7 +805,7 @@ button.chg.on{box-shadow:0 0 0 2px var(--ground), 0 0 0 4px var(--hl);}
 (function(){
 "use strict";
 
-const BUILD = "v137";
+const BUILD = "v139";
 
 /* ================= 接続先 ================= */
 const API = window.SHUKKA_API || "";
@@ -2318,8 +2318,26 @@ function threadLinks(t){
     a.addEventListener('click', function(e){ e.stopPropagation(); });
     out.push(a);
   });
+  /* ★v139 一時の試し。アドレスの最後が #slacktest のときだけ、スマホでスレッドまで開く形を探す札を足します。確かめたら消します (12/9) */
+  const m = SLACK_TEST && th.team && /\/archives\/([A-Z0-9]+)\/p(\d{10})(\d{6})/.exec(th.award || '');
+  if (m){
+    const c = m[1], ts = m[2] + '.' + m[3], T = th.team;
+    [['試A', 'slack://channel?team=' + T + '&id=' + c + '&thread_ts=' + ts],
+     ['試B', 'slack://thread?team=' + T + '&id=' + c + '&thread_ts=' + ts],
+     ['試C', 'https://app.slack.com/client/' + T + '/' + c + '/thread/' + c + '-' + ts],
+     ['試D', 'slack://channel?team=' + T + '&id=' + c + '&message=' + ts + '&thread_ts=' + ts + '&reply=1']
+    ].forEach(function(v){
+      const a = document.createElement('a');
+      a.className = 'thr';
+      a.href = v[1];
+      a.textContent = v[0];
+      a.addEventListener('click', function(e){ e.stopPropagation(); });
+      out.push(a);
+    });
+  }
   return out;
 }
+var SLACK_TEST = location.hash === '#slacktest';
 /* ★v135 スレッドの札2つを1つの行にまとめます。
    並べて置くと、窓の幅によって2つ目だけ次の行に落ちて崩れて見えたため (本人 12/9) */
 function threadRow(t){
