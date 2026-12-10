@@ -530,7 +530,7 @@ button.chg.on{box-shadow:0 0 0 2px var(--ground), 0 0 0 4px var(--hl);}
 
 /* 画面右上に出る版数。ファイルを更新したらここを1つ上げます。
    表示されている数字で、新しいファイルが読み込まれているか確認できます。 */
-const BUILD = "v153";
+const BUILD = "v154";
 
 /* ================= 接続先 ================= */
 /* ★ Apps Script の「ウェブアプリのURL」（/exec で終わるもの）をここに貼ってください。
@@ -1496,7 +1496,12 @@ function thvStyle(){
     '.thv-files{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;}' +
     '.thv-file{min-width:0;font:inherit;font-size:13px;font-weight:700;color:var(--ink);background:var(--surface-2);border:1px solid var(--line-strong);border-radius:5px;padding:4px 10px;cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}' +
     '.thv-img{display:block;max-width:100%;margin-top:6px;border-radius:4px;}' +
-    '.thv-err{color:var(--danger);font-size:13px;margin-top:4px;}';
+    '.thv-err{color:var(--danger);font-size:13px;margin-top:4px;}' +
+    '.thv-table{display:block;max-width:100%;overflow-x:auto;border-collapse:collapse;margin:6px 0;font-size:13px;line-height:1.45;white-space:normal;}' +
+    '.thv-table th,.thv-table td{border:1px solid var(--line);padding:4px 10px;text-align:left;vertical-align:top;}' +
+    '.thv-table th{background:var(--surface-2);color:var(--muted);font-weight:700;white-space:nowrap;}' +
+    '.thv-table td.num{text-align:right;white-space:nowrap;font-family:"IBM Plex Mono",monospace;}' +
+    '.thv-mask{display:inline-block;width:2.2em;height:.75em;margin:0 2px;border-radius:3px;background:var(--line);vertical-align:-1px;}';
   document.head.appendChild(st);
 }
 function thvWhen(ts){
@@ -1509,7 +1514,7 @@ const THV_SLACK = /^https:\/\/[a-z0-9-]+\.slack\.com\/archives\/([A-Z0-9]+)\/p(\
 function thvKey(url){ const m = THV_SLACK.exec(String(url || '')); return m ? m[1] + '/' + m[2] : ''; }
 /* 文の中の URL だけリンクにします。ほかは文字のまま入れます (HTML として読まない)。
    Slack のスレッドのリンクは、Slack へ飛ばずにこの画面の中で開きます (ワークスペースに入っていない人も読めるように) */
-function thvText(el, s, onSlack){
+function thvInline(el, s, onSlack){
   String(s || '').split(/(https?:\/\/[^\s<>()]+)/).forEach(function(part, i){
     if (i % 2){
       const a = document.createElement('a');
@@ -1522,9 +1527,77 @@ function thvText(el, s, onSlack){
       }
       el.appendChild(a);
     } else if (part){
-      el.appendChild(document.createTextNode(part));
+      /* ★v154 サーバーが伏せた所 (■■) は、黒い■でなく地に近い色の薄い帯で出します。目を引かないように (本人 12/10) */
+      part.split('■■').forEach(function(seg, k){
+        if (k){
+          const m = document.createElement('span');
+          m.className = 'thv-mask';
+          m.title = '伏せています';
+          el.appendChild(m);
+        }
+        if (seg) el.appendChild(document.createTextNode(seg));
+      });
     }
   });
+}
+/* ★v154 スレッドの中の「| SKU | 内容 | 数量 |」の形の行は、枠の付いた表で出します (本人 12/10「表？って見やすくできないかな」) */
+const THV_ROW = /^\s*\|.*\|\s*$/;
+function thvText(el, s, onSlack){
+  const lines = String(s || '').split('\n');
+  let buf = [];
+  const flush = function(){
+    const t = buf.join('\n').replace(/\n+$/, '');
+    if (t) thvInline(el, t, onSlack);
+    buf = [];
+  };
+  let i = 0;
+  while (i < lines.length){
+    if (THV_ROW.test(lines[i])){
+      const rows = [];
+      while (i < lines.length && THV_ROW.test(lines[i])) rows.push(lines[i++]);
+      if (rows.length >= 2){
+        flush();
+        el.appendChild(thvTable(rows, onSlack));
+        while (i < lines.length && !lines[i].trim()) i++;   // 表の後の空行は詰めます
+        continue;
+      }
+      buf = buf.concat(rows);
+      continue;
+    }
+    buf.push(lines[i++]);
+  }
+  flush();
+}
+function thvTable(rows, onSlack){
+  const cells = function(line){
+    return line.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(function(c){ return c.trim(); });
+  };
+  const isSep = function(cs){ return cs.length && cs.every(function(c){ return /^:?-{2,}:?$/.test(c); }); };
+  const data = rows.map(cells);
+  const head = data.length > 1 && isSep(data[1]) ? data[0] : null;
+  const body = data.filter(function(cs, k){ return !isSep(cs) && !(head && k === 0); });
+  const tb = document.createElement('table');
+  tb.className = 'thv-table';
+  if (head){
+    const tr = document.createElement('tr');
+    head.forEach(function(c){ const th = document.createElement('th'); thvInline(th, c, onSlack); tr.appendChild(th); });
+    const th = document.createElement('thead');
+    th.appendChild(tr);
+    tb.appendChild(th);
+  }
+  const tbody = document.createElement('tbody');
+  body.forEach(function(cs){
+    const tr = document.createElement('tr');
+    cs.forEach(function(c){
+      const td = document.createElement('td');
+      if (/^[0-9０-９][0-9０-９,，.．\/]*$/.test(c)) td.className = 'num';
+      thvInline(td, c, onSlack);
+      tr.appendChild(td);
+    });
+    tbody.appendChild(tr);
+  });
+  tb.appendChild(tbody);
+  return tb;
 }
 function thvFile(no, url, f, wrap){
   const b = document.createElement('button');
