@@ -530,7 +530,7 @@ button.chg.on{box-shadow:0 0 0 2px var(--ground), 0 0 0 4px var(--hl);}
 
 /* 画面右上に出る版数。ファイルを更新したらここを1つ上げます。
    表示されている数字で、新しいファイルが読み込まれているか確認できます。 */
-const BUILD = "v152";
+const BUILD = "v153";
 
 /* ================= 接続先 ================= */
 /* ★ Apps Script の「ウェブアプリのURL」（/exec で終わるもの）をここに貼ってください。
@@ -1441,14 +1441,12 @@ function threadLinks(t){
 /* ★v135 スレッドの札2つを1つの行にまとめます。
    並べて置くと、窓の幅によって2つ目だけ次の行に落ちて崩れて見えたため (本人 12/9) */
 function threadRow(t){
-  const as = threadLinks(t);
-  if (!as.length) return null;
+  /* ★v153 作業者の画面は「スレッドを見る」だけ。「Slackで開く」は管理の画面にだけ出します (本人 12/10) */
+  const v = threadViewLink(t);
+  if (!v) return null;
   const d = document.createElement('div');
   d.className = 'thrs';
-  /* ★v150 「スレッドを見る」を左、「Slackで開く ↗」を右に (本人 12/10) */
-  const v = threadViewLink(t);
-  if (v) d.appendChild(v);
-  as.forEach(function(a){ d.appendChild(a); });
+  d.appendChild(v);
   return d;
 }
 
@@ -1541,7 +1539,7 @@ function thvFile(no, url, f, wrap){
     const old = b.textContent;
     b.textContent = '読み込み中…';
     b.disabled = true;
-    call('threadFile', {no: no, url: url || undefined, fid: f.id}).then(function(j){
+    call('threadFile', {no: no, url: url || undefined, fid: f.id, view: 'work'}).then(function(j){
       const bin = atob(j.b64);
       const u8 = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
@@ -1683,7 +1681,8 @@ function openThreadView(t, onlyUrl){
     p.body.appendChild(e);
   }
   function load(p){
-    return call('thread', {no: t.code, url: p.url || undefined}).then(function(j){
+    /* ★v153 作業者の画面からは view=work を添え、管理の合言葉で開いても金額を伏せます (本人 12/10) */
+    return call('thread', {no: t.code, url: p.url || undefined, view: 'work'}).then(function(j){
       p.body.textContent = '';
       if (j.masked) note.hidden = false;
       (j.messages || []).forEach(function(m){
