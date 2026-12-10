@@ -805,7 +805,7 @@ button.chg.on{box-shadow:0 0 0 2px var(--ground), 0 0 0 4px var(--hl);}
 (function(){
 "use strict";
 
-const BUILD = "v148";
+const BUILD = "v149";
 
 /* ================= 接続先 ================= */
 const API = window.SHUKKA_API || "";
@@ -2343,7 +2343,176 @@ function threadRow(t){
   const d = document.createElement('div');
   d.className = 'thrs';
   as.forEach(function(a){ d.appendChild(a); });
+  const v = threadViewLink(t);
+  if (v) d.appendChild(v);
   return d;
+}
+
+/* ★v149 スレッドを見る。押したときに GAS が Slack からその場で読み、この画面の中に出します。
+   Slack のワークスペースに入っていない人も読めるようにするためです (本人 12/9・12/10)。
+   作業者の合言葉では、サーバーが金額を■■に替え、見積書・発注書などの添付を出しません */
+function threadViewLink(t){
+  if (!t.code || !t.threads || !(t.threads.award || t.threads.src)) return null;
+  const a = document.createElement('a');
+  a.className = 'thr';
+  a.href = '#';
+  a.textContent = 'スレッドを見る';
+  a.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); openThreadView(t); });
+  return a;
+}
+function thvStyle(){
+  if (document.getElementById('thv-style')) return;
+  const st = document.createElement('style');
+  st.id = 'thv-style';
+  st.textContent =
+    '.thv-ov{position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.6);display:flex;justify-content:center;align-items:flex-start;padding:24px 12px;overflow:auto;}' +
+    '.thv-box{width:100%;max-width:760px;min-width:0;background:var(--surface);color:var(--ink);border:1px solid var(--line-strong);border-radius:var(--radius);box-shadow:var(--shadow);}' +
+    '.thv-head{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--surface);border-radius:var(--radius) var(--radius) 0 0;}' +
+    '.thv-title{font-weight:700;font-size:16px;flex:1;min-width:0;}' +
+    '.thv-close{font:inherit;font-size:20px;line-height:1;background:none;border:1px solid var(--line-strong);color:var(--ink);border-radius:6px;padding:4px 10px;cursor:pointer;}' +
+    '.thv-body{padding:10px 14px 16px;}' +
+    '.thv-note{font-size:12px;color:var(--muted);margin-bottom:8px;}' +
+    '.thv-msg{padding:10px 0;border-bottom:1px dashed var(--line);}' +
+    '.thv-msg:last-child{border-bottom:0;}' +
+    '.thv-when{font-size:12px;color:var(--muted);margin-bottom:4px;font-family:"IBM Plex Mono",monospace;}' +
+    '.thv-text{white-space:pre-wrap;word-break:break-word;font-size:14px;line-height:1.6;}' +
+    '.thv-text a{color:var(--accent);}' +
+    '.thv-files{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;}' +
+    '.thv-file{min-width:0;font:inherit;font-size:13px;font-weight:700;color:var(--ink);background:var(--surface-2);border:1px solid var(--line-strong);border-radius:5px;padding:4px 10px;cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}' +
+    '.thv-img{display:block;max-width:100%;margin-top:6px;border-radius:4px;}' +
+    '.thv-err{color:var(--danger);font-size:13px;margin-top:4px;}';
+  document.head.appendChild(st);
+}
+function thvWhen(ts){
+  const d = new Date(Number(String(ts).split('.')[0]) * 1000);
+  if (isNaN(d)) return '';
+  return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+}
+/* 文の中の URL だけリンクにします。ほかは文字のまま入れます (HTML として読まない) */
+function thvText(el, s){
+  String(s || '').split(/(https?:\/\/[^\s<>()]+)/).forEach(function(part, i){
+    if (i % 2){
+      const a = document.createElement('a');
+      a.href = part; a.target = '_blank'; a.rel = 'noopener'; a.textContent = part;
+      el.appendChild(a);
+    } else if (part){
+      el.appendChild(document.createTextNode(part));
+    }
+  });
+}
+function thvFile(no, f, wrap){
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'thv-file';
+  b.textContent = '📎 ' + (f.name || '添付');
+  b.title = f.name || '';
+  b.addEventListener('click', function(){
+    const isImg = /^image\//.test(f.mime || '');
+    /* 画像以外は別のタブで開きます。読み終わってから開くとブラウザに止められるので、先にタブだけ開きます */
+    const win = isImg ? null : window.open('', '_blank');
+    const old = b.textContent;
+    b.textContent = '読み込み中…';
+    b.disabled = true;
+    call('threadFile', {no: no, fid: f.id}).then(function(j){
+      const bin = atob(j.b64);
+      const u8 = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      const url = URL.createObjectURL(new Blob([u8], {type: j.mime || 'application/octet-stream'}));
+      if (isImg){
+        const img = document.createElement('img');
+        img.className = 'thv-img';
+        img.src = url;
+        img.alt = f.name || '';
+        wrap.appendChild(img);
+        b.remove();
+        return;
+      }
+      if (win){ win.location.href = url; }
+      else {
+        const a = document.createElement('a');
+        a.href = url; a.download = j.name || f.name || 'file'; a.textContent = '開く：' + (f.name || '添付');
+        a.className = 'thv-file';
+        wrap.appendChild(a);
+      }
+      b.textContent = old;
+      b.disabled = false;
+    }).catch(function(err){
+      if (win) win.close();
+      b.textContent = old;
+      b.disabled = false;
+      const e = document.createElement('div');
+      e.className = 'thv-err';
+      e.textContent = err.message;
+      wrap.appendChild(e);
+    });
+  });
+  return b;
+}
+function openThreadView(t){
+  thvStyle();
+  const ov = document.createElement('div');
+  ov.className = 'thv-ov';
+  const box = document.createElement('div');
+  box.className = 'thv-box';
+  const head = document.createElement('div');
+  head.className = 'thv-head';
+  const title = document.createElement('div');
+  title.className = 'thv-title';
+  title.textContent = (t.name || '') + ' のスレッド';
+  const close = document.createElement('button');
+  close.type = 'button';
+  close.className = 'thv-close';
+  close.textContent = '×';
+  head.appendChild(title);
+  head.appendChild(close);
+  const body = document.createElement('div');
+  body.className = 'thv-body';
+  body.textContent = '読み込み中…';
+  box.appendChild(head);
+  box.appendChild(body);
+  ov.appendChild(box);
+  const shut = function(){ ov.remove(); document.removeEventListener('keydown', onKey); };
+  const onKey = function(e){ if (e.key === 'Escape') shut(); };
+  close.addEventListener('click', shut);
+  ov.addEventListener('click', function(e){ e.stopPropagation(); if (e.target === ov) shut(); });
+  document.addEventListener('keydown', onKey);
+  document.body.appendChild(ov);
+
+  call('thread', {no: t.code}).then(function(j){
+    body.textContent = '';
+    if (j.masked){
+      const n = document.createElement('div');
+      n.className = 'thv-note';
+      n.textContent = '金額と見積書・発注書は伏せています';
+      body.appendChild(n);
+    }
+    (j.messages || []).forEach(function(m){
+      const row = document.createElement('div');
+      row.className = 'thv-msg';
+      const w = document.createElement('div');
+      w.className = 'thv-when';
+      w.textContent = thvWhen(m.ts) + (m.who ? '　' + m.who : '');
+      const tx = document.createElement('div');
+      tx.className = 'thv-text';
+      thvText(tx, m.text);
+      row.appendChild(w);
+      row.appendChild(tx);
+      if (m.files && m.files.length){
+        const fs = document.createElement('div');
+        fs.className = 'thv-files';
+        m.files.forEach(function(f){ fs.appendChild(thvFile(j.no, f, row)); });
+        row.appendChild(fs);
+      }
+      body.appendChild(row);
+    });
+    if (!(j.messages || []).length) body.textContent = 'スレッドに投稿がありません';
+  }).catch(function(err){
+    body.textContent = '';
+    const e = document.createElement('div');
+    e.className = 'thv-err';
+    e.textContent = err.message;
+    body.appendChild(e);
+  });
 }
 
 /* ★v133 変更ありの札。見張りが、内容物・メモ・置いた案件のほかの欄が変わったのを見つけた案件に付きます。
