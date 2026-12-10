@@ -805,7 +805,7 @@ button.chg.on{box-shadow:0 0 0 2px var(--ground), 0 0 0 4px var(--hl);}
 (function(){
 "use strict";
 
-const BUILD = "v151";
+const BUILD = "v152";
 
 /* ================= 接続先 ================= */
 const API = window.SHUKKA_API || "";
@@ -2375,14 +2375,14 @@ function thvStyle(){
     '.thv-tabs{display:flex;gap:6px;padding:10px 14px 0;}' +
     '.thv-tab{font:inherit;font-size:13px;font-weight:700;color:var(--muted);background:none;border:1px solid var(--line-strong);border-radius:999px;padding:5px 14px;cursor:pointer;}' +
     '.thv-tab.on{color:var(--accent-ink);background:var(--accent);border-color:var(--accent);}' +
-    '.thv-panes{display:flex;align-items:flex-start;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;}' +
+    '.thv-panes{display:flex;align-items:flex-start;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;}' +
     '.thv-panes::-webkit-scrollbar{display:none;}' +
     '.thv-pane{flex:0 0 100%;min-width:0;scroll-snap-align:start;padding:6px 14px 16px;}' +
     '.thv-ph{display:none;font-size:13px;font-weight:700;color:var(--muted);padding:6px 0 2px;}' +
     '@media (min-width:900px){' +
       '.thv-box.two{max-width:1400px;}' +
       '.thv-box.two .thv-tabs{display:none;}' +
-      '.thv-box.two .thv-panes{overflow:visible;}' +
+      '.thv-box.two .thv-panes{overflow:visible;height:auto !important;}' +
       '.thv-box.two .thv-pane{flex:1 1 0;}' +
       '.thv-box.two .thv-pane + .thv-pane{border-left:1px solid var(--line);}' +
       '.thv-box.two .thv-ph{display:block;}' +
@@ -2540,11 +2540,28 @@ function openThreadView(t, onlyUrl){
   function show(i){
     wrap.scrollLeft = i * wrap.clientWidth;   // 押したときはすぐ切り替えます (指でのスライドは画面がなめらかに動かします)
     mark(i);
+    ov.scrollTop = 0;
   }
-  function mark(i){ panes.forEach(function(p, k){ p.tab.classList.toggle('on', k === i); }); }
+  /* ★v152 狭い画面では、欄の並びの高さを今見ている欄に合わせます。
+     長い方の欄の高さにそろって、短い欄の下に空きができていたため (本人 12/10) */
+  let cur = 0;
+  function fit(){
+    if (panes.length < 2) return;
+    const p = panes[cur];
+    wrap.style.height = p ? p.el.offsetHeight + 'px' : '';
+  }
+  function mark(i){
+    if (i < 0 || i >= panes.length) return;
+    panes.forEach(function(p, k){ p.tab.classList.toggle('on', k === i); });
+    if (i !== cur){ cur = i; fit(); }
+  }
   wrap.addEventListener('scroll', function(){
     if (wrap.clientWidth) mark(Math.round(wrap.scrollLeft / wrap.clientWidth));
   });
+  if (window.ResizeObserver){
+    const ro = new ResizeObserver(function(){ fit(); });
+    panes.forEach(function(p){ ro.observe(p.el); });
+  }
   /* 文の中の Slack のリンク。入札・見積の欄と同じスレッドならその欄へ、ほかは窓を重ねて開きます */
   function onSlack(url){
     const sp = panes.filter(function(p){ return p.src; })[0];
