@@ -530,7 +530,7 @@ button.chg.on{box-shadow:0 0 0 2px var(--ground), 0 0 0 4px var(--hl);}
 
 /* 画面右上に出る版数。ファイルを更新したらここを1つ上げます。
    表示されている数字で、新しいファイルが読み込まれているか確認できます。 */
-const BUILD = "v156";
+const BUILD = "v157";
 
 /* ================= 接続先 ================= */
 /* ★ Apps Script の「ウェブアプリのURL」（/exec で終わるもの）をここに貼ってください。
@@ -1501,6 +1501,13 @@ function thvStyle(){
     '.thv-table th,.thv-table td{border:1px solid var(--line);padding:4px 10px;text-align:left;vertical-align:top;}' +
     '.thv-table th{background:var(--surface-2);color:var(--muted);font-weight:700;white-space:nowrap;}' +
     '.thv-table td.num{text-align:right;white-space:nowrap;font-family:"IBM Plex Mono",monospace;}' +
+    '.thv-sec{font-size:13px;font-weight:700;color:var(--muted);margin:8px 0 6px;}' +
+    '.thv-allfiles{display:flex;flex-direction:column;gap:6px;}' +
+    '.thv-fitem{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;}' +
+    '.thv-fitem .thv-when{margin:0;}' +
+    '.thv-fitem .thv-img,.thv-fitem .thv-err{flex-basis:100%;}' +
+    '.thv-posts{margin-top:14px;border-top:1px solid var(--line);padding-top:8px;}' +
+    '.thv-posts summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--accent);padding:4px 0;}' +
     '.thv-mask{color:var(--muted);margin:0 1px;}';
   document.head.appendChild(st);
 }
@@ -1760,7 +1767,37 @@ function openThreadView(t, onlyUrl){
     return call('thread', {no: t.code, url: p.url || undefined, view: 'work'}).then(function(j){
       p.body.textContent = '';
       if (j.masked) note.hidden = false;
-      (j.messages || []).forEach(function(m){
+      /* ★v157 作業者の画面は、添付を上にまとめて出し、投稿は畳みます。
+         落札スレッドの投稿の多くは落札処理の記録で、作業者が要るのは主にラベルの PDF などの添付のため (本人 12/10。12/10 時点の出荷前30本で、投稿190件のうち138件が記録) */
+      const msgs = j.messages || [];
+      const all = [];
+      msgs.forEach(function(m){ (m.files || []).forEach(function(f){ all.push({f: f, ts: m.ts}); }); });
+      const fh = document.createElement('div');
+      fh.className = 'thv-sec';
+      fh.textContent = all.length ? '添付 (' + all.length + '件)' : '添付はありません';
+      p.body.appendChild(fh);
+      if (all.length){
+        const box = document.createElement('div');
+        box.className = 'thv-allfiles';
+        all.forEach(function(x){
+          const item = document.createElement('div');
+          item.className = 'thv-fitem';
+          const w = document.createElement('span');
+          w.className = 'thv-when';
+          w.textContent = thvWhen(x.ts);
+          item.appendChild(thvFile(t.code, p.url, x.f, item));
+          item.appendChild(w);
+          box.appendChild(item);
+        });
+        p.body.appendChild(box);
+      }
+      const det = document.createElement('details');
+      det.className = 'thv-posts';
+      const sum = document.createElement('summary');
+      sum.textContent = '投稿を見る (' + msgs.length + '件)';
+      det.appendChild(sum);
+      p.body.appendChild(det);
+      msgs.forEach(function(m){
         const row = document.createElement('div');
         row.className = 'thv-msg';
         const w = document.createElement('div');
@@ -1773,13 +1810,13 @@ function openThreadView(t, onlyUrl){
         row.appendChild(tx);
         if (m.files && m.files.length){
           const fs = document.createElement('div');
-          fs.className = 'thv-files';
-          m.files.forEach(function(f){ fs.appendChild(thvFile(t.code, p.url, f, row)); });
+          fs.className = 'thv-when';
+          fs.textContent = m.files.map(function(f){ return '📎 ' + (f.name || '添付'); }).join('　') + ' (上の添付から開けます)';
           row.appendChild(fs);
         }
-        p.body.appendChild(row);
+        det.appendChild(row);
       });
-      if (!(j.messages || []).length) p.body.textContent = 'スレッドに投稿がありません';
+      if (!msgs.length) p.body.textContent = 'スレッドに投稿がありません';
       return j;
     }).catch(function(e){ err(p, e.message); return null; });
   }
