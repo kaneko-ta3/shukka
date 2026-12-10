@@ -58,6 +58,8 @@ details.more[open]{flex-basis:100%;}
 details.more .btns{margin-top:6px;}
 dialog{background:var(--surface); color:var(--ink); border:1px solid var(--line-strong); border-radius:var(--radius); padding:18px 20px; width:min(560px, 92vw);}
 dialog::backdrop{background:rgba(0,0,0,.6);}
+#askTitle{font-size:16px; margin:0 0 10px;}
+#askBody{white-space:pre-wrap; margin-bottom:14px; line-height:1.6;}
 dialog label{display:block; margin-bottom:10px;}
 dialog label span{display:block; font-size:12px; color:var(--muted);}
 dialog input{width:100%;}
@@ -103,7 +105,7 @@ table.src tr.hid td{opacity:.4; text-decoration:line-through;}
 .mr .ms.inline input[type=text]{flex:1; min-width:0;}
 .mr select, .mr input{padding:3px 6px; font-size:13px; width:100%; min-width:0;}
 .mr .ms.inline input.w4{width:4.5em; flex:none;}
-.need{font-size:10px; background:var(--danger); color:#fff; border-radius:3px; padding:0 4px; margin-left:4px; vertical-align:1px;}
+.need{font-size:11px; font-style:normal; font-weight:700; color:var(--red-ink); margin-left:4px;}
 .plus{color:var(--muted); font-size:12px; white-space:nowrap;}
 /* 必須で空の欄。入れたら普通の色に戻ります */
 .req-empty, .mr select.req-empty, .mr input.req-empty{background:var(--danger-soft); border-color:rgba(228,105,92,.55);}
@@ -214,7 +216,7 @@ table.rows td.w-memo, table.rows td.w-tel, table.rows td.w-zip, table.rows td.w-
   <span class="tiny muted">別紙のExcelから、B2に上げるCSVを作ります。別紙はこのブラウザの中で読むだけで、どこにも送りません。</span>
   <span class="tiny muted" id="dataVer"></span>
   <!-- 版番号。push するたびに上げます(出荷ボードとは別に数えます) -->
-  <span class="ver">v75</span>
+  <span class="ver">v76</span>
 </header>
 
 <main>
@@ -312,9 +314,9 @@ table.rows td.w-memo, table.rows td.w-tel, table.rows td.w-zip, table.rows td.w-
   <form id="senderForm">
     <h2 id="senderDlgTitle">依頼主</h2>
     <p class="tiny muted" style="margin-top:0">「ここから発送」の指示があったときなど。入れた依頼主は一覧に足され、次からも選べます。</p>
-    <label><span>名称 ※必須</span><input name="name" placeholder="例：株式会社△△"></label>
-    <label><span>電話 ※必須</span><input name="tel" placeholder="例：03-xxxx-xxxx"></label>
-    <label><span>住所 ※必須(1行で。建物名も続けて)</span><input name="addr" placeholder="例：東京都中央区銀座2-16-10 ○○ビル3F"></label>
+    <label><span>名称<em class="need">*必須</em></span><input name="name" placeholder="例：株式会社△△"></label>
+    <label><span>電話<em class="need">*必須</em></span><input name="tel" placeholder="例：03-xxxx-xxxx"></label>
+    <label><span>住所 (1行で。建物名も続けて)<em class="need">*必須</em></span><input name="addr" placeholder="例：東京都中央区銀座○-○-○ ○○ビル3F"></label>
     <label><span>〒(住所を入れると自動で入ります)</span><input name="zip" placeholder="例：123-4567"></label>
     <div class="tiny" id="senderZipNote" style="margin:-6px 0 10px"></div>
     <details class="more" id="senderMore"><summary>依頼主コード・建物名(B2に登録済みの依頼主の場合だけ)</summary>
@@ -322,8 +324,15 @@ table.rows td.w-memo, table.rows td.w-tel, table.rows td.w-zip, table.rows td.w-
       <label><span>建物・マンション名</span><input name="bldg"></label>
     </details>
     <p class="tiny muted">このブラウザにだけ保存します。</p>
-    <div class="btns"><button class="btn primary" type="submit">保存</button><button class="btn" type="button" id="senderCancel">やめる</button></div>
+    <div class="btns"><button class="btn primary" type="submit">保存</button><button class="btn" type="button" id="senderCancel">キャンセル</button></div>
   </form>
+</dialog>
+
+<!-- 確かめの窓 (ブラウザの confirm の代わり)。進めるボタンが左、キャンセルが右 -->
+<dialog id="askDlg">
+  <h2 id="askTitle"></h2>
+  <div id="askBody"></div>
+  <div class="btns"><button class="btn primary" type="button" id="askOk"></button><button class="btn" type="button" id="askCancel">キャンセル</button></div>
 </dialog>
 
 <div id="toast" hidden></div>

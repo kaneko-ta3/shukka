@@ -724,7 +724,7 @@ function renderGroups() {
       '<th class="c-name" rowspan="2">商品名 / 入れたい文字列</th><th class="c-num" rowspan="2">枚数</th>' +
       '<th class="c-keep" rowspan="2">そのまま</th>' +
       '<th class="c-keep" rowspan="2" title="右に割れ物シールの場所を空けます">割れ物</th>' +
-      '<th class="c-opt opt-l" colspan="2">入数で割るとき（任意）</th>' +
+      '<th class="c-opt opt-l" colspan="2">入数で割るとき</th>' +
       '<th class="c-det" rowspan="2">箱ごとの数</th><th class="c-del" rowspan="2"></th></tr><tr>' +
       '<th class="c-num opt-l">1箱の入数</th><th class="c-num">総数</th>' +
       '</tr></thead><tbody></tbody></table>' +

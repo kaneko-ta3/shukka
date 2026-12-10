@@ -993,12 +993,12 @@ function download(name, text) {
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
 }
 
-function downloadCsv() {
+async function downloadCsv() {
   const noTel = S.rows.filter(r => included(r) && r.out.telEmpty);
   if (noTel.length) {
     const list = noTel.slice(0, 10).map(r => '　' + (r.src + 1) + '行目　' + (r.out.memo || r.out.name)).join('\n');
-    const ok = confirm('電話が空の宛先が ' + noTel.length + '件あります。電話は「0」で出します。\n\n' + list +
-      (noTel.length > 10 ? '\n　ほか ' + (noTel.length - 10) + '件' : '') + '\n\nこのままCSVを保存しますか。');
+    const ok = await ask('電話が空の宛先が ' + noTel.length + '件あります',
+      '電話は「0」で出します。\n\n' + list + (noTel.length > 10 ? '\n　ほか ' + (noTel.length - 10) + '件' : ''), 'このままCSVを保存');
     if (!ok) return;
   }
   const rows = outRows();
@@ -1042,6 +1042,21 @@ function renderAll() {
   renderSource();
   renderMap();
   renderRows();
+}
+
+/* 確かめの窓 (ブラウザの confirm の代わり)。進めるなら true を返します。Esc・キャンセルは false */
+function ask(title, body, okLabel) {
+  return new Promise(resolve => {
+    const d = $('#askDlg');
+    $('#askTitle').textContent = title;
+    $('#askBody').textContent = body;
+    $('#askOk').textContent = okLabel;
+    const done = v => { $('#askOk').onclick = $('#askCancel').onclick = d.oncancel = null; if (d.open) d.close(); resolve(v); };
+    $('#askOk').onclick = () => done(true);
+    $('#askCancel').onclick = () => done(false);
+    d.oncancel = e => { e.preventDefault(); done(false); };
+    d.showModal();
+  });
 }
 
 function toast(msg) {
@@ -1207,7 +1222,7 @@ function renderMap() {
     const emptyReq = it.need && !cols.length && !(it.key === 'zip' && S.rows.some(r => r.auto.zip));
     const slots = it.multi ? Math.min(3, cols.length + 1) : 1;
     let r = '<div class="mr"><div class="ml"' + (it.hint ? ' title="' + esc(it.hint) + '"' : '') + '>' + esc(it.label) +
-      (it.need ? '<span class="need">必須</span>' : '') + '</div><div class="ms">';
+      (it.need ? '<span class="need">*必須</span>' : '') + '</div><div class="ms">';
     for (let i = 0; i < slots; i++) {
       r += '<select data-map="' + it.key + '" data-i="' + i + '"' + (i === 0 && emptyReq ? ' class="req-empty"' : '') + '>' + opts(cols[i] == null ? -1 : cols[i], it.none) + '</select>';
     }
@@ -1219,7 +1234,7 @@ function renderMap() {
       const nameNeed = p === 'item1' || cols.length > 0;
       const nm = itemName(p);
       /* 商品名は見出しを付けず、数量の列の真下に入力欄だけを置きます */
-      r += '<div class="mr sub"><div class="ml tiny muted">└ 商品名' + (nameNeed ? '<span class="need">必須</span>' : '') + '</div><div class="ms">' +
+      r += '<div class="mr sub"><div class="ml tiny muted">└ 商品名' + (nameNeed ? '<span class="need">*必須</span>' : '') + '</div><div class="ms">' +
         '<input type="text" data-item="' + p + '" data-f="name" data-need="' + (nameNeed ? 1 : '') + '" value="' + esc(o.name) + '"' +
           ' placeholder="例：非常用トイレ" title="ラベルには「' + esc(nm || '商品名') + '(10)」の形で出ます"' +
           (nameNeed && !nm ? ' class="req-empty"' : '') + '></div></div>';
@@ -1376,9 +1391,8 @@ function renderSummary() {
   const excl = S.rows.length - inc.length;
   const nBad = inc.filter(r => r.err.some(e => e !== 'check')).length;
   /* 要修正をまとめて除外するボタン。「要修正」を押して要修正の行だけを出しているときだけ出します(行を見てから除外するため。v68 本人)。
-     除外すると1件も残らないときは押せなくします */
-  const exclBadBtn = (cls, label) => !nBad || S.view !== 'bad' ? '' : nBad >= inc.length
-    ? '<button type="button" class="' + cls + '" disabled title="全部の行が要修正なので、まとめて除外すると1件も残りません。先に直してください">' + label + '</button>'
+     除外すると1件も残らないときも押せるままにし、押したら知らせで止めます (押せない理由が見えないため) */
+  const exclBadBtn = (cls, label) => !nBad || S.view !== 'bad' ? ''
     : '<button type="button" class="' + cls + '" data-excl-bad="1" title="要修正の行の発行のチェックをまとめて外します。すぐ横の「取り消す」で戻せます">' + label + '</button>';
   /* 直前のまとめて除外を取り消すボタン */
   const undoExclBtn = cls => S.undoExcl ? '<button type="button" class="' + cls + '" data-undo-excl="1" title="さっきまとめて除外した行を、発行に戻します">まとめて除外を取り消す (' + S.undoExcl.n + '行を戻す)</button>' : '';
@@ -1875,6 +1889,11 @@ function bindEvents() {
     }
     if (t.closest && t.closest('[data-excl-bad]')) {
       /* 要修正の行(〒の確認だけの行は除く)の「発行」のチェックをまとめて外します */
+      const incNow = S.rows.filter(included);
+      if (incNow.length && incNow.every(r => r.err.some(x => x !== 'check'))) {
+        toast('全部の行が要修正なので、まとめて除外すると1件も残りません。先に直してください');
+        return;
+      }
       let n = 0;
       const prev = Object.assign({}, S.include);
       S.rows.forEach(r => {
@@ -1935,11 +1954,12 @@ function bindEvents() {
     if (t.id === 'senderExport') { exportSettings(); return; }
     if (t.id === 'senderDel') {
       const s = currentSender();
-      if (s && confirm('「' + s.name + '」をこのブラウザから消しますか')) {
+      if (s) ask('依頼主を消します', '「' + s.name + '」をこのブラウザから消します。', '消す').then(ok => {
+        if (!ok) return;
         S.senders = S.senders.filter(x => x.id !== s.id);
         S.senderId = S.senders.length ? S.senders[0].id : '';
         saveSenders(); renderSender(); renderRows();
-      }
+      });
       return;
     }
   });
