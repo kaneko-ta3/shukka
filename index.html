@@ -530,7 +530,7 @@ button.chg.on{box-shadow:0 0 0 2px var(--ground), 0 0 0 4px var(--hl);}
 
 /* 画面右上に出る版数。ファイルを更新したらここを1つ上げます。
    表示されている数字で、新しいファイルが読み込まれているか確認できます。 */
-const BUILD = "v150";
+const BUILD = "v151";
 
 /* ================= 接続先 ================= */
 /* ★ Apps Script の「ウェブアプリのURL」（/exec で終わるもの）をここに貼ってください。
@@ -1576,7 +1576,7 @@ function thvFile(no, url, f, wrap){
   });
   return b;
 }
-/* ★v150 落札・受注スレッドと入札・見積スレッドを1つの窓で見ます。
+/* ★v150 落札 (受注) スレッドと入札 (見積) スレッドを1つの窓で見ます。
    広い画面 (900px 以上) は左右に並べ、狭い画面は横にスライドするか上の切り替えで替えます (本人 12/10)。
    onlyUrl があるときは、そのスレッドだけを出します (文の中のリンクから開いたとき) */
 function openThreadView(t, onlyUrl){
@@ -1605,11 +1605,13 @@ function openThreadView(t, onlyUrl){
   box.appendChild(note);
 
   /* 出す欄。url が空の欄は、サーバーがその行の落札・受注スレッド (無ければ入札・見積スレッド) を読みます */
+  /* ★v151 入札の案件は「落札」「入札」、卸の案件は「受注」「見積」。出荷指示の入札の欄で分けます (本人 12/10) */
+  const bid = th.bid !== false;
   const panes = [];
-  if (onlyUrl) panes.push({label: 'スレッド', url: onlyUrl});
+  if (onlyUrl) panes.push({label: '', url: onlyUrl});
   else {
-    if (th.award) panes.push({label: '落札・受注', url: ''});
-    panes.push({label: '入札・見積', url: th.award ? (th.src || null) : '', src: true});
+    if (th.award) panes.push({label: bid ? '落札' : '受注', url: ''});
+    panes.push({label: bid ? '入札' : '見積', url: th.award ? (th.src || null) : '', src: true});
   }
   const tabs = document.createElement('div');
   tabs.className = 'thv-tabs';
@@ -1715,7 +1717,7 @@ function openThreadView(t, onlyUrl){
         return false;
       });
     });
-    if (!found){ err(sp, 'この案件には入札・見積スレッドの URL が入っていません'); return; }
+    if (!found){ err(sp, 'この案件には' + sp.label + 'スレッドの URL が入っていません'); return; }
     sp.url = found;
     load(sp);
   });
