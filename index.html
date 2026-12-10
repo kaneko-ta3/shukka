@@ -530,7 +530,7 @@ button.chg.on{box-shadow:0 0 0 2px var(--ground), 0 0 0 4px var(--hl);}
 
 /* 画面右上に出る版数。ファイルを更新したらここを1つ上げます。
    表示されている数字で、新しいファイルが読み込まれているか確認できます。 */
-const BUILD = "v155";
+const BUILD = "v156";
 
 /* ================= 接続先 ================= */
 /* ★ Apps Script の「ウェブアプリのURL」（/exec で終わるもの）をここに貼ってください。
@@ -1523,7 +1523,8 @@ function thvInline(el, s, onSlack){
         a.textContent = 'スレッドを開く';
         a.addEventListener('click', function(e){ e.preventDefault(); onSlack(part); });
       } else {
-        a.href = part; a.target = '_blank'; a.rel = 'noopener'; a.textContent = part;
+        /* ★v156 URL は長いので「(URL省略)」と出し、押せば開けるようにします (本人 12/10) */
+        a.href = part; a.target = '_blank'; a.rel = 'noopener'; a.textContent = '(URL省略)'; a.title = part;
       }
       el.appendChild(a);
     } else if (part){
