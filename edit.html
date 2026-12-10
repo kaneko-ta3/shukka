@@ -805,7 +805,7 @@ button.chg.on{box-shadow:0 0 0 2px var(--ground), 0 0 0 4px var(--hl);}
 (function(){
 "use strict";
 
-const BUILD = "v149";
+const BUILD = "v150";
 
 /* ================= 接続先 ================= */
 const API = window.SHUKKA_API || "";
@@ -2342,9 +2342,10 @@ function threadRow(t){
   if (!as.length) return null;
   const d = document.createElement('div');
   d.className = 'thrs';
-  as.forEach(function(a){ d.appendChild(a); });
+  /* ★v150 「スレッドを見る」を左、「Slackで開く ↗」を右に (本人 12/10) */
   const v = threadViewLink(t);
   if (v) d.appendChild(v);
+  as.forEach(function(a){ d.appendChild(a); });
   return d;
 }
 
@@ -2367,11 +2368,25 @@ function thvStyle(){
   st.textContent =
     '.thv-ov{position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.6);display:flex;justify-content:center;align-items:flex-start;padding:24px 12px;overflow:auto;}' +
     '.thv-box{width:100%;max-width:760px;min-width:0;background:var(--surface);color:var(--ink);border:1px solid var(--line-strong);border-radius:var(--radius);box-shadow:var(--shadow);}' +
-    '.thv-head{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--surface);border-radius:var(--radius) var(--radius) 0 0;}' +
+    '.thv-head{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:1;background:var(--surface);border-radius:var(--radius) var(--radius) 0 0;}' +
     '.thv-title{font-weight:700;font-size:16px;flex:1;min-width:0;}' +
     '.thv-close{font:inherit;font-size:20px;line-height:1;background:none;border:1px solid var(--line-strong);color:var(--ink);border-radius:6px;padding:4px 10px;cursor:pointer;}' +
-    '.thv-body{padding:10px 14px 16px;}' +
-    '.thv-note{font-size:12px;color:var(--muted);margin-bottom:8px;}' +
+    '.thv-note{font-size:12px;color:var(--muted);padding:8px 14px 0;}' +
+    '.thv-tabs{display:flex;gap:6px;padding:10px 14px 0;}' +
+    '.thv-tab{font:inherit;font-size:13px;font-weight:700;color:var(--muted);background:none;border:1px solid var(--line-strong);border-radius:999px;padding:5px 14px;cursor:pointer;}' +
+    '.thv-tab.on{color:var(--accent-ink);background:var(--accent);border-color:var(--accent);}' +
+    '.thv-panes{display:flex;align-items:flex-start;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;}' +
+    '.thv-panes::-webkit-scrollbar{display:none;}' +
+    '.thv-pane{flex:0 0 100%;min-width:0;scroll-snap-align:start;padding:6px 14px 16px;}' +
+    '.thv-ph{display:none;font-size:13px;font-weight:700;color:var(--muted);padding:6px 0 2px;}' +
+    '@media (min-width:900px){' +
+      '.thv-box.two{max-width:1400px;}' +
+      '.thv-box.two .thv-tabs{display:none;}' +
+      '.thv-box.two .thv-panes{overflow:visible;}' +
+      '.thv-box.two .thv-pane{flex:1 1 0;}' +
+      '.thv-box.two .thv-pane + .thv-pane{border-left:1px solid var(--line);}' +
+      '.thv-box.two .thv-ph{display:block;}' +
+    '}' +
     '.thv-msg{padding:10px 0;border-bottom:1px dashed var(--line);}' +
     '.thv-msg:last-child{border-bottom:0;}' +
     '.thv-when{font-size:12px;color:var(--muted);margin-bottom:4px;font-family:"IBM Plex Mono",monospace;}' +
@@ -2388,19 +2403,29 @@ function thvWhen(ts){
   if (isNaN(d)) return '';
   return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
 }
-/* 文の中の URL だけリンクにします。ほかは文字のまま入れます (HTML として読まない) */
-function thvText(el, s){
+/* Slack のスレッドの URL の芯 (チャンネルと投稿の番号)。同じスレッドかを比べるのに使います */
+const THV_SLACK = /^https:\/\/[a-z0-9-]+\.slack\.com\/archives\/([A-Z0-9]+)\/p(\d{16})/;
+function thvKey(url){ const m = THV_SLACK.exec(String(url || '')); return m ? m[1] + '/' + m[2] : ''; }
+/* 文の中の URL だけリンクにします。ほかは文字のまま入れます (HTML として読まない)。
+   Slack のスレッドのリンクは、Slack へ飛ばずにこの画面の中で開きます (ワークスペースに入っていない人も読めるように) */
+function thvText(el, s, onSlack){
   String(s || '').split(/(https?:\/\/[^\s<>()]+)/).forEach(function(part, i){
     if (i % 2){
       const a = document.createElement('a');
-      a.href = part; a.target = '_blank'; a.rel = 'noopener'; a.textContent = part;
+      if (onSlack && thvKey(part)){
+        a.href = '#';
+        a.textContent = 'スレッドを開く';
+        a.addEventListener('click', function(e){ e.preventDefault(); onSlack(part); });
+      } else {
+        a.href = part; a.target = '_blank'; a.rel = 'noopener'; a.textContent = part;
+      }
       el.appendChild(a);
     } else if (part){
       el.appendChild(document.createTextNode(part));
     }
   });
 }
-function thvFile(no, f, wrap){
+function thvFile(no, url, f, wrap){
   const b = document.createElement('button');
   b.type = 'button';
   b.className = 'thv-file';
@@ -2413,24 +2438,24 @@ function thvFile(no, f, wrap){
     const old = b.textContent;
     b.textContent = '読み込み中…';
     b.disabled = true;
-    call('threadFile', {no: no, fid: f.id}).then(function(j){
+    call('threadFile', {no: no, url: url || undefined, fid: f.id}).then(function(j){
       const bin = atob(j.b64);
       const u8 = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
-      const url = URL.createObjectURL(new Blob([u8], {type: j.mime || 'application/octet-stream'}));
+      const href = URL.createObjectURL(new Blob([u8], {type: j.mime || 'application/octet-stream'}));
       if (isImg){
         const img = document.createElement('img');
         img.className = 'thv-img';
-        img.src = url;
+        img.src = href;
         img.alt = f.name || '';
         wrap.appendChild(img);
         b.remove();
         return;
       }
-      if (win){ win.location.href = url; }
+      if (win){ win.location.href = href; }
       else {
         const a = document.createElement('a');
-        a.href = url; a.download = j.name || f.name || 'file'; a.textContent = '開く：' + (f.name || '添付');
+        a.href = href; a.download = j.name || f.name || 'file'; a.textContent = '開く：' + (f.name || '添付');
         a.className = 'thv-file';
         wrap.appendChild(a);
       }
@@ -2448,8 +2473,12 @@ function thvFile(no, f, wrap){
   });
   return b;
 }
-function openThreadView(t){
+/* ★v150 落札・受注スレッドと入札・見積スレッドを1つの窓で見ます。
+   広い画面 (900px 以上) は左右に並べ、狭い画面は横にスライドするか上の切り替えで替えます (本人 12/10)。
+   onlyUrl があるときは、そのスレッドだけを出します (文の中のリンクから開いたとき) */
+function openThreadView(t, onlyUrl){
   thvStyle();
+  const th = t.threads || {};
   const ov = document.createElement('div');
   ov.className = 'thv-ov';
   const box = document.createElement('div');
@@ -2458,60 +2487,134 @@ function openThreadView(t){
   head.className = 'thv-head';
   const title = document.createElement('div');
   title.className = 'thv-title';
-  title.textContent = (t.name || '') + ' のスレッド';
+  title.textContent = (t.name || '') + (onlyUrl ? ' のスレッド (リンク先)' : ' のスレッド');
   const close = document.createElement('button');
   close.type = 'button';
   close.className = 'thv-close';
   close.textContent = '×';
   head.appendChild(title);
   head.appendChild(close);
-  const body = document.createElement('div');
-  body.className = 'thv-body';
-  body.textContent = '読み込み中…';
   box.appendChild(head);
-  box.appendChild(body);
+  const note = document.createElement('div');
+  note.className = 'thv-note';
+  note.hidden = true;
+  note.textContent = '金額と見積書・発注書は伏せています';
+  box.appendChild(note);
+
+  /* 出す欄。url が空の欄は、サーバーがその行の落札・受注スレッド (無ければ入札・見積スレッド) を読みます */
+  const panes = [];
+  if (onlyUrl) panes.push({label: 'スレッド', url: onlyUrl});
+  else {
+    if (th.award) panes.push({label: '落札・受注', url: ''});
+    panes.push({label: '入札・見積', url: th.award ? (th.src || null) : '', src: true});
+  }
+  const tabs = document.createElement('div');
+  tabs.className = 'thv-tabs';
+  const wrap = document.createElement('div');
+  wrap.className = 'thv-panes';
+  panes.forEach(function(p, i){
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'thv-tab' + (i ? '' : ' on');
+    b.textContent = p.label;
+    b.addEventListener('click', function(){ show(i); });
+    tabs.appendChild(b);
+    p.tab = b;
+    p.el = document.createElement('div');
+    p.el.className = 'thv-pane';
+    const ph = document.createElement('div');
+    ph.className = 'thv-ph';
+    ph.textContent = p.label + 'スレッド';
+    p.body = document.createElement('div');
+    p.body.textContent = '読み込み中…';
+    p.el.appendChild(ph);
+    p.el.appendChild(p.body);
+    wrap.appendChild(p.el);
+  });
+  if (panes.length > 1){ box.classList.add('two'); box.appendChild(tabs); }
+  box.appendChild(wrap);
   ov.appendChild(box);
+
+  function show(i){
+    wrap.scrollLeft = i * wrap.clientWidth;   // 押したときはすぐ切り替えます (指でのスライドは画面がなめらかに動かします)
+    mark(i);
+  }
+  function mark(i){ panes.forEach(function(p, k){ p.tab.classList.toggle('on', k === i); }); }
+  wrap.addEventListener('scroll', function(){
+    if (wrap.clientWidth) mark(Math.round(wrap.scrollLeft / wrap.clientWidth));
+  });
+  /* 文の中の Slack のリンク。入札・見積の欄と同じスレッドならその欄へ、ほかは窓を重ねて開きます */
+  function onSlack(url){
+    const sp = panes.filter(function(p){ return p.src; })[0];
+    if (sp && sp.url && thvKey(sp.url) === thvKey(url)){
+      show(panes.indexOf(sp));
+      if (!wrap.clientWidth || getComputedStyle(tabs).display === 'none') sp.el.scrollIntoView({behavior: 'smooth', block: 'start'});
+      return;
+    }
+    openThreadView(t, url);
+  }
+  function err(p, msg){
+    p.body.textContent = '';
+    const e = document.createElement('div');
+    e.className = 'thv-err';
+    e.textContent = msg;
+    p.body.appendChild(e);
+  }
+  function load(p){
+    return call('thread', {no: t.code, url: p.url || undefined}).then(function(j){
+      p.body.textContent = '';
+      if (j.masked) note.hidden = false;
+      (j.messages || []).forEach(function(m){
+        const row = document.createElement('div');
+        row.className = 'thv-msg';
+        const w = document.createElement('div');
+        w.className = 'thv-when';
+        w.textContent = thvWhen(m.ts) + (m.who ? '　' + m.who : '');
+        const tx = document.createElement('div');
+        tx.className = 'thv-text';
+        thvText(tx, m.text, onSlack);
+        row.appendChild(w);
+        row.appendChild(tx);
+        if (m.files && m.files.length){
+          const fs = document.createElement('div');
+          fs.className = 'thv-files';
+          m.files.forEach(function(f){ fs.appendChild(thvFile(t.code, p.url, f, row)); });
+          row.appendChild(fs);
+        }
+        p.body.appendChild(row);
+      });
+      if (!(j.messages || []).length) p.body.textContent = 'スレッドに投稿がありません';
+      return j;
+    }).catch(function(e){ err(p, e.message); return null; });
+  }
+
   const shut = function(){ ov.remove(); document.removeEventListener('keydown', onKey); };
-  const onKey = function(e){ if (e.key === 'Escape') shut(); };
+  const onKey = function(e){
+    if (e.key !== 'Escape') return;
+    const all = document.querySelectorAll('.thv-ov');
+    if (all[all.length - 1] === ov) shut();   // 重ねた窓は上から1枚ずつ閉じます
+  };
   close.addEventListener('click', shut);
   ov.addEventListener('click', function(e){ e.stopPropagation(); if (e.target === ov) shut(); });
   document.addEventListener('keydown', onKey);
   document.body.appendChild(ov);
 
-  call('thread', {no: t.code}).then(function(j){
-    body.textContent = '';
-    if (j.masked){
-      const n = document.createElement('div');
-      n.className = 'thv-note';
-      n.textContent = '金額と見積書・発注書は伏せています';
-      body.appendChild(n);
-    }
-    (j.messages || []).forEach(function(m){
-      const row = document.createElement('div');
-      row.className = 'thv-msg';
-      const w = document.createElement('div');
-      w.className = 'thv-when';
-      w.textContent = thvWhen(m.ts) + (m.who ? '　' + m.who : '');
-      const tx = document.createElement('div');
-      tx.className = 'thv-text';
-      thvText(tx, m.text);
-      row.appendChild(w);
-      row.appendChild(tx);
-      if (m.files && m.files.length){
-        const fs = document.createElement('div');
-        fs.className = 'thv-files';
-        m.files.forEach(function(f){ fs.appendChild(thvFile(j.no, f, row)); });
-        row.appendChild(fs);
-      }
-      body.appendChild(row);
+  const first = load(panes[0]);
+  const sp = panes[1];
+  if (!sp) return;
+  if (sp.url !== null){ load(sp); return; }
+  /* 入札・見積スレッドの URL が行に無いときは、落札スレッドの中に貼ってあるリンクを使います */
+  first.then(function(j){
+    let found = '';
+    ((j && j.messages) || []).some(function(m){
+      return String(m.text || '').split(/(https?:\/\/[^\s<>()]+)/).some(function(part, i){
+        if (i % 2 && thvKey(part)){ found = part; return true; }
+        return false;
+      });
     });
-    if (!(j.messages || []).length) body.textContent = 'スレッドに投稿がありません';
-  }).catch(function(err){
-    body.textContent = '';
-    const e = document.createElement('div');
-    e.className = 'thv-err';
-    e.textContent = err.message;
-    body.appendChild(e);
+    if (!found){ err(sp, 'この案件には入札・見積スレッドの URL が入っていません'); return; }
+    sp.url = found;
+    load(sp);
   });
 }
 
