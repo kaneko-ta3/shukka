@@ -530,7 +530,7 @@ button.chg.on{box-shadow:0 0 0 2px var(--ground), 0 0 0 4px var(--hl);}
 
 /* 画面右上に出る版数。ファイルを更新したらここを1つ上げます。
    表示されている数字で、新しいファイルが読み込まれているか確認できます。 */
-const BUILD = "v154";
+const BUILD = "v155";
 
 /* ================= 接続先 ================= */
 /* ★ Apps Script の「ウェブアプリのURL」（/exec で終わるもの）をここに貼ってください。
@@ -1501,7 +1501,7 @@ function thvStyle(){
     '.thv-table th,.thv-table td{border:1px solid var(--line);padding:4px 10px;text-align:left;vertical-align:top;}' +
     '.thv-table th{background:var(--surface-2);color:var(--muted);font-weight:700;white-space:nowrap;}' +
     '.thv-table td.num{text-align:right;white-space:nowrap;font-family:"IBM Plex Mono",monospace;}' +
-    '.thv-mask{display:inline-block;width:2.2em;height:.75em;margin:0 2px;border-radius:3px;background:var(--line);vertical-align:-1px;}';
+    '.thv-mask{color:var(--muted);margin:0 1px;}';
   document.head.appendChild(st);
 }
 function thvWhen(ts){
@@ -1527,12 +1527,13 @@ function thvInline(el, s, onSlack){
       }
       el.appendChild(a);
     } else if (part){
-      /* ★v154 サーバーが伏せた所 (■■) は、黒い■でなく地に近い色の薄い帯で出します。目を引かないように (本人 12/10) */
+      /* ★v155 サーバーが伏せた所 (■■) は、桁によらず中抜きの「□」1つで出します。目を引かず、桁も分からないように (本人 12/10) */
       part.split('■■').forEach(function(seg, k){
         if (k){
           const m = document.createElement('span');
           m.className = 'thv-mask';
           m.title = '伏せています';
+          m.textContent = '□';
           el.appendChild(m);
         }
         if (seg) el.appendChild(document.createTextNode(seg));
