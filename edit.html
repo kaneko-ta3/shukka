@@ -805,7 +805,7 @@ button.chg.on{box-shadow:0 0 0 2px var(--ground), 0 0 0 4px var(--hl);}
 (function(){
 "use strict";
 
-const BUILD = "v158";
+const BUILD = "v159";
 
 /* ================= 接続先 ================= */
 const API = window.SHUKKA_API || "";
@@ -2387,8 +2387,15 @@ function thvStyle(){
       '.thv-box.two .thv-pane + .thv-pane{border-left:1px solid var(--line);}' +
       '.thv-box.two .thv-ph{display:block;}' +
     '}' +
-    '.thv-msg{padding:10px 0;border-bottom:1px dashed var(--line);}' +
-    '.thv-msg:last-child{border-bottom:0;}' +
+    '.thv-msg{padding:10px 12px;margin:0 0 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2);}' +
+    '.thv-msg:last-child{margin-bottom:0;}' +
+    '.thv-mhead{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:6px;padding-bottom:6px;border-bottom:1px solid var(--line);}' +
+    '.thv-who{font-size:14px;font-weight:800;color:var(--ink);}' +
+    '.thv-mhead .thv-when{margin:0;}' +
+    '.thv-table td:first-child{white-space:nowrap;}' +
+    '.thv-msg .thv-table th{background:var(--surface);}' +
+    '.thv-table tr.thv-foot td{border-top:2px solid var(--line-strong);font-weight:800;}' +
+    '.thv-table tr.thv-foot2 td{font-weight:800;}' +
     '.thv-when{font-size:11px;color:var(--muted);opacity:.65;margin-bottom:4px;font-family:"IBM Plex Mono",monospace;}' +
     '.thv-text{white-space:pre-wrap;word-break:break-word;font-size:15px;line-height:1.65;color:var(--ink);}' +
     '.thv-b{font-weight:800;}' +
@@ -2463,10 +2470,14 @@ function thvText(el, s, onSlack){
         }
       }
       flush();
-      const pre = document.createElement('pre');
-      pre.className = 'thv-pre';
-      thvPlain(pre, blk.join('\n'));
-      el.appendChild(pre);
+      const sp = thvSpaceCells(blk);
+      if (sp) el.appendChild(thvGrid(sp, onSlack));
+      else {
+        const pre = document.createElement('pre');
+        pre.className = 'thv-pre';
+        thvPlain(pre, blk.join('\n'));
+        el.appendChild(pre);
+      }
       while (i < lines.length && !lines[i].trim()) i++;
       continue;
     }
@@ -2547,6 +2558,89 @@ function thvPlain(el, s){
     }
     if (seg) el.appendChild(document.createTextNode(seg));
   });
+}
+/* ★v159 「```」で囲んだ、空白で桁をそろえた表 (落札処理が書く資材の原価表など) は、本物の表に組み直します。
+   等幅の箱のままだと横に長く、横に送らないと読めないため (本人 12/14「表だけ横長で見づらい」)。
+   「------  -----」の線で列の数を決め、2つ以上の空白で切ります。組めないときは null を返し、等幅の箱で出します */
+function thvSpaceCells(blk){
+  const isDash = function(l){ return /^\s*-{2,}(\s+-{2,})+\s*$/.test(l); };
+  const di = [];
+  blk.forEach(function(l, k){ if (isDash(l)) di.push(k); });
+  const rowsOf = blk.filter(function(l){ return l.trim(); });
+  let n;
+  if (di.length) n = blk[di[0]].trim().split(/\s+/).length;
+  else {
+    /* 線が無い表 (旧・新の見比べなど) は、どの行も2つ以上に切れるときだけ表にします。列の数は一番多い行に合わせます */
+    const cnt = rowsOf.map(function(l){ return (/^\s{2,}\S/.test(l) ? 1 : 0) + l.trim().split(/\s{2,}/).length; });
+    if (rowsOf.length < 2 || cnt.some(function(c){ return c < 2; })) return null;
+    n = Math.max.apply(null, cnt);
+  }
+  const looksVal = function(t){ return t === '-' || /[0-9０-９■]/.test(t); };
+  const fit = function(line){
+    const lead = /^\s{2,}\S/.test(line);
+    let t = line.trim().split(/\s{2,}/);
+    /* 「1セット 830.00円」のように空白1つでくっついた値を、右から分けます */
+    for (let k = t.length - 1; t.length < n && k >= 1; k--){
+      const m = /^(\S+) (\S+)$/.exec(t[k]);
+      if (m && looksVal(m[1]) && looksVal(m[2])){ t.splice(k, 1, m[1], m[2]); k += 2; }
+    }
+    if (t.length > n){
+      /* 多いときは、内容の列 (2列目) に寄せます */
+      const extra = t.length - n;
+      t = [t[0], t.slice(1, 2 + extra).join(' ')].concat(t.slice(2 + extra));
+    }
+    if (t.length < n){
+      /* 少ないときは、先頭が空白の行 (合計の行) は名前を2列目、値を右に寄せます。それ以外は頭の2つを左、残りを右に */
+      const left = lead ? [''].concat(t.slice(0, 1)) : t.slice(0, Math.min(2, t.length));
+      const right = t.slice(lead ? 1 : left.length);
+      if (left.length + right.length > n) return null;
+      const mid = [];
+      for (let k = left.length + right.length; k < n; k++) mid.push('');
+      t = left.concat(mid, right);
+    }
+    return t;
+  };
+  if (!di.length){
+    const lead0 = /^\s{2,}\S/.test(rowsOf[0]);
+    const o = {head: lead0 ? fit(rowsOf[0]) : null, body: [], foot: []};
+    for (let k = lead0 ? 1 : 0; k < rowsOf.length; k++){ const r = fit(rowsOf[k]); if (!r) return null; o.body.push(r); }
+    return (lead0 && !o.head) || !o.body.length ? null : o;
+  }
+  const head = blk.slice(0, di[0]).filter(function(l){ return l.trim(); });
+  if (head.length > 1) return null;
+  const out = {head: head.length ? fit(head[0]) : null, body: [], foot: []};
+  if (head.length && !out.head) return null;
+  for (let k = di[0] + 1; k < blk.length; k++){
+    if (isDash(blk[k]) || !blk[k].trim()) continue;
+    const r = fit(blk[k]);
+    if (!r) return null;
+    (di.length > 1 && k > di[1] ? out.foot : out.body).push(r);
+  }
+  return out.body.length ? out : null;
+}
+/* ★v159 thvSpaceCells で組んだ列から表を作ります。合計などの線の下の行は太字で出します */
+function thvGrid(sp, onSlack){
+  const n = (sp.head || sp.body[0]).length;
+  const numCol = function(k){ return k >= (n >= 4 ? 2 : 1); };
+  const tb = document.createElement('table');
+  tb.className = 'thv-table';
+  const row = function(cs, tag, cls){
+    const tr = document.createElement('tr');
+    if (cls) tr.className = cls;
+    cs.forEach(function(c, k){
+      const td = document.createElement(tag);
+      if (numCol(k) && (/^[0-9０-９■]/.test(c) || c === '-' || tag === 'th')) td.className = 'num';
+      thvInline(td, c, onSlack);
+      tr.appendChild(td);
+    });
+    return tr;
+  };
+  if (sp.head){ const th = document.createElement('thead'); th.appendChild(row(sp.head, 'th')); tb.appendChild(th); }
+  const tbody = document.createElement('tbody');
+  sp.body.forEach(function(cs){ tbody.appendChild(row(cs, 'td')); });
+  sp.foot.forEach(function(cs, k){ tbody.appendChild(row(cs, 'td', k ? 'thv-foot2' : 'thv-foot')); });
+  tb.appendChild(tbody);
+  return tb;
 }
 function thvFile(no, url, f, wrap){
   const b = document.createElement('button');
@@ -2709,9 +2803,17 @@ function openThreadView(t, onlyUrl){
       (j.messages || []).forEach(function(m){
         const row = document.createElement('div');
         row.className = 'thv-msg';
+        /* ★v159 名前を太く先に、日時は弱く後ろに (本人 12/14「誰の発言なのかわかるようにしたい」) */
         const w = document.createElement('div');
-        w.className = 'thv-when';
-        w.textContent = thvWhen(m.ts) + (m.who ? '　' + m.who : '');
+        w.className = 'thv-mhead';
+        const wn = document.createElement('span');
+        wn.className = 'thv-who';
+        wn.textContent = m.who || '名前不明';
+        const wt = document.createElement('span');
+        wt.className = 'thv-when';
+        wt.textContent = thvWhen(m.ts);
+        w.appendChild(wn);
+        w.appendChild(wt);
         const tx = document.createElement('div');
         tx.className = 'thv-text';
         thvText(tx, m.text, onSlack);
