@@ -805,7 +805,7 @@ button.chg.on{box-shadow:0 0 0 2px var(--ground), 0 0 0 4px var(--hl);}
 (function(){
 "use strict";
 
-const BUILD = "v162";
+const BUILD = "v163";
 
 /* ================= 接続先 ================= */
 const API = window.SHUKKA_API || "";
@@ -2392,6 +2392,7 @@ function thvStyle(){
     '.thv-msg:last-child{border-bottom:0;}' +
     '.thv-mhead{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:6px;}' +
     '.thv-mhead .thv-when{margin:0;}' +
+    '.thv-via{font-size:12px;font-weight:700;color:var(--ink);border:1px solid var(--line-strong);border-radius:4px;padding:0 6px;}' +
     '.thv-table td:first-child{white-space:nowrap;}' +
     '.thv-table tr.thv-foot td{border-top:2px solid var(--line-strong);font-weight:800;}' +
     '.thv-table tr.thv-foot2 td{font-weight:800;}' +
@@ -2805,8 +2806,18 @@ function openThreadView(t, onlyUrl){
         row.className = 'thv-msg';
         /* ★v161 名前は出さず日時だけ (Slack から名前を引けないため。本人 12/14「名前は無理そうだから書かなくていいや」) */
         const w = document.createElement('div');
-        w.className = 'thv-when';
-        w.textContent = thvWhen(m.ts);
+        w.className = 'thv-mhead';
+        const wt = document.createElement('span');
+        wt.className = 'thv-when';
+        wt.textContent = thvWhen(m.ts);
+        w.appendChild(wt);
+        if (m.via){
+          /* ★v163 Claude などのアプリから送った投稿は札で分かるように (Slack の「使用して送信されました」。本人 12/14) */
+          const vv = document.createElement('span');
+          vv.className = 'thv-via';
+          vv.textContent = m.via + ' が送信';
+          w.appendChild(vv);
+        }
         const tx = document.createElement('div');
         tx.className = 'thv-text';
         thvText(tx, m.text, onSlack);
