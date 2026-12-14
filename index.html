@@ -530,7 +530,7 @@ button.chg.on{box-shadow:0 0 0 2px var(--ground), 0 0 0 4px var(--hl);}
 
 /* 画面右上に出る版数。ファイルを更新したらここを1つ上げます。
    表示されている数字で、新しいファイルが読み込まれているか確認できます。 */
-const BUILD = "v159";
+const BUILD = "v160";
 
 /* ================= 接続先 ================= */
 /* ★ Apps Script の「ウェブアプリのURL」（/exec で終わるもの）をここに貼ってください。
@@ -1467,14 +1467,14 @@ function thvStyle(){
   const st = document.createElement('style');
   st.id = 'thv-style';
   st.textContent =
-    '.thv-ov{position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.6);display:flex;justify-content:center;align-items:flex-start;padding:24px 12px;overflow:auto;}' +
-    '.thv-box{width:100%;max-width:760px;min-width:0;background:var(--surface);color:var(--ink);border:1px solid var(--line-strong);border-radius:var(--radius);box-shadow:var(--shadow);}' +
-    '.thv-head{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:1;background:var(--surface);border-radius:var(--radius) var(--radius) 0 0;}' +
+    '.thv-ov{position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.55);display:flex;justify-content:center;align-items:flex-start;padding:24px 12px;overflow:auto;}' +
+    '.thv-box{width:100%;max-width:760px;min-width:0;background:var(--surface);color:var(--ink);border:2px solid var(--frame,#8C9C97);border-radius:12px;box-shadow:var(--shadow);}' +
+    '.thv-head{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:1;background:var(--surface);border-radius:10px 10px 0 0;}' +
     '.thv-title{font-weight:700;font-size:16px;flex:1;min-width:0;}' +
-    '.thv-close{font:inherit;font-size:20px;line-height:1;background:none;border:1px solid var(--line-strong);color:var(--ink);border-radius:6px;padding:4px 10px;cursor:pointer;}' +
+    '.thv-close{font:inherit;font-size:20px;line-height:1;background:none;border:2px solid var(--line-strong);color:var(--ink);border-radius:6px;padding:4px 10px;cursor:pointer;}' +
     '.thv-note{font-size:12px;color:var(--muted);padding:8px 14px 0;}' +
     '.thv-tabs{display:flex;gap:6px;padding:10px 14px 0;}' +
-    '.thv-tab{font:inherit;font-size:13px;font-weight:700;color:var(--muted);background:none;border:1px solid var(--line-strong);border-radius:999px;padding:5px 14px;cursor:pointer;}' +
+    '.thv-tab{font:inherit;font-size:13px;font-weight:700;color:var(--muted);background:none;border:2px solid var(--line-strong);border-radius:999px;padding:5px 14px;cursor:pointer;}' +
     '.thv-tab.on{color:var(--accent-ink);background:var(--accent);border-color:var(--accent);}' +
     '.thv-panes{display:flex;align-items:flex-start;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;}' +
     '.thv-panes::-webkit-scrollbar{display:none;}' +
@@ -1488,31 +1488,32 @@ function thvStyle(){
       '.thv-box.two .thv-pane + .thv-pane{border-left:1px solid var(--line);}' +
       '.thv-box.two .thv-ph{display:block;}' +
     '}' +
-    '.thv-msg{padding:10px 12px;margin:0 0 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2);}' +
-    '.thv-msg:last-child{margin-bottom:0;}' +
-    '.thv-mhead{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:6px;padding-bottom:6px;border-bottom:1px solid var(--line);}' +
+    '.thv-msg{padding:16px 0;border-bottom:1px solid var(--line);}' +
+    '.thv-msg:first-child{padding-top:8px;}' +
+    '.thv-msg:last-child{border-bottom:0;}' +
+    '.thv-mhead{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:6px;}' +
     '.thv-who{font-size:14px;font-weight:800;color:var(--ink);}' +
     '.thv-mhead .thv-when{margin:0;}' +
     '.thv-table td:first-child{white-space:nowrap;}' +
-    '.thv-msg .thv-table th{background:var(--surface);}' +
     '.thv-table tr.thv-foot td{border-top:2px solid var(--line-strong);font-weight:800;}' +
     '.thv-table tr.thv-foot2 td{font-weight:800;}' +
-    '.thv-when{font-size:11px;color:var(--muted);opacity:.65;margin-bottom:4px;font-family:"IBM Plex Mono",monospace;}' +
+    '.thv-when{font-size:12px;color:var(--muted);margin-bottom:4px;font-family:"IBM Plex Mono",monospace;}' +
     '.thv-text{white-space:pre-wrap;word-break:break-word;font-size:15px;line-height:1.65;color:var(--ink);}' +
     '.thv-b{font-weight:800;}' +
     '.thv-em{font-style:normal;text-decoration:underline;text-decoration-color:var(--line-strong);text-underline-offset:3px;}' +
     '.thv-code{font-family:"IBM Plex Mono",monospace;font-size:.9em;background:var(--surface-2);border:1px solid var(--line);border-radius:3px;padding:0 4px;}' +
-    '.thv-s{opacity:.6;}' +
-    '.thv-pre{font-family:"IBM Plex Mono",monospace;font-size:12px;line-height:1.5;background:var(--surface-2);border:1px solid var(--line);border-radius:4px;padding:8px 10px;margin:6px 0;overflow-x:auto;white-space:pre;}' +
+    '.thv-s{color:var(--muted);}' +
+    '.thv-pre{font-family:"IBM Plex Mono",monospace;font-size:12px;line-height:1.5;background:var(--surface-2);border:2px solid var(--line-strong);border-radius:4px;padding:8px 10px;margin:6px 0;white-space:pre-wrap;word-break:break-word;}' +
     '.thv-text a{color:var(--accent);}' +
     '.thv-files{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;}' +
-    '.thv-file{min-width:0;font:inherit;font-size:13px;font-weight:700;color:var(--ink);background:var(--surface-2);border:1px solid var(--line-strong);border-radius:5px;padding:4px 10px;cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}' +
+    '.thv-file{min-width:0;font:inherit;font-size:13px;font-weight:700;color:var(--ink);background:var(--surface-2);border:2px solid var(--line-strong);border-radius:5px;padding:4px 10px;cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}' +
     '.thv-img{display:block;max-width:100%;margin-top:6px;border-radius:4px;}' +
     '.thv-err{color:var(--danger);font-size:13px;margin-top:4px;}' +
-    '.thv-table{display:block;max-width:100%;overflow-x:auto;border-collapse:collapse;margin:6px 0;font-size:13px;line-height:1.45;white-space:normal;}' +
+    '.thv-table{max-width:100%;border:2px solid var(--line-strong);border-collapse:collapse;margin:6px 0;font-size:13px;line-height:1.45;white-space:normal;}' +
+    '.thv-table tbody tr:nth-child(even) td{background:rgba(231,237,234,.08);}' +
     '.thv-table th,.thv-table td{border:1px solid var(--line);padding:4px 10px;text-align:left;vertical-align:top;}' +
-    '.thv-table th{background:var(--surface-2);color:var(--muted);font-weight:700;white-space:nowrap;}' +
-    '.thv-table td.num{text-align:right;white-space:nowrap;font-family:"IBM Plex Mono",monospace;}' +
+    '.thv-table th{background:var(--surface-2);color:var(--muted);font-weight:700;}' +
+    '.thv-table td.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;font-family:"IBM Plex Mono",monospace;}' +
     '.thv-sec{font-size:13px;font-weight:700;color:var(--muted);margin:8px 0 6px;}' +
     '.thv-allfiles{display:flex;flex-direction:column;gap:6px;}' +
     '.thv-fitem{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;}' +
