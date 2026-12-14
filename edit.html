@@ -383,6 +383,10 @@ body.resizing{cursor:col-resize; user-select:none;}
 .gate button{background:var(--accent); color:var(--accent-ink); border-color:var(--accent);
   font-weight:700; font-size:14px; min-height:42px;}
 .gate-err{font-size:12.5px; color:var(--danger); min-height:1em;}
+/* ★v164 作業者画面の合言葉を入れたときに出す「作業者画面を開く」。進めるボタン (開く) と並ぶので枠だけの白いボタン */
+.gate-alt{display:flex; align-items:center; justify-content:center; min-height:42px; border:2px solid var(--line-strong);
+  border-radius:5px; color:var(--ink); font-weight:700; font-size:14px; text-decoration:none;}
+.gate-alt[hidden]{display:none;}
 
 /* ================= 日付をタップしたときの一覧 ================= */
 .dv{position:fixed; inset:0; z-index:80; display:flex; align-items:center; justify-content:center; padding:16px;}
@@ -726,6 +730,7 @@ button.chg.on{box-shadow:0 0 0 2px var(--ground), 0 0 0 4px var(--hl);}
       <input type="password" id="gate-input" autocomplete="current-password" placeholder="合言葉">
       <button type="submit">開く</button>
       <div class="gate-err" id="gate-err"></div>
+      <a id="gate-alt" class="gate-alt" href="./" hidden>作業者画面を開く</a>
     </form>
   </div>
 
@@ -805,7 +810,7 @@ button.chg.on{box-shadow:0 0 0 2px var(--ground), 0 0 0 4px var(--hl);}
 (function(){
 "use strict";
 
-const BUILD = "v163";
+const BUILD = "v164";
 
 /* ================= 接続先 ================= */
 const API = window.SHUKKA_API || "";
@@ -1102,9 +1107,16 @@ function load(first, fresh){
       if (/合言葉が違います|割り付け担当者/.test(msg)){
         /* ★v124 作業者画面の合言葉を入れたときは、そう分かる文にします
            （サーバーの文「この操作は割り付け担当者のみ行えます」だと、何がだめか分からなかったため） */
+        const workKey = /割り付け担当者/.test(msg) ? KEY : "";
         forgetKey();
-        showGate(/割り付け担当者/.test(msg)
+        showGate(workKey
           ? "作業者画面の合言葉です。割り付け画面の合言葉を入れてください" : msg);
+        if (workKey){
+          /* ★v164 入れたのは作業者画面の合言葉なので、作業者画面に覚えさせ、そのまま開けるボタンを出します
+             (打ち直しや URL 探しをしなくて済むように。本人 12/14「逆の方のURL開く用なリンク付けるとか」) */
+          try { localStorage.setItem("shukka_work_key", workKey); } catch(e){}
+          document.getElementById("gate-alt").hidden = false;
+        }
         return;
       }
       setState("読み込み失敗", "err");
@@ -1124,6 +1136,7 @@ function showGate(msg){
   const g = document.getElementById("gate");
   g.hidden = false;
   document.getElementById("gate-err").textContent = msg || "";
+  document.getElementById("gate-alt").hidden = true;
   const inp = document.getElementById("gate-input");
   inp.value = "";
   setTimeout(function(){ inp.focus(); }, 50);
