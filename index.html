@@ -530,7 +530,7 @@ button.chg.on{box-shadow:0 0 0 2px var(--ground), 0 0 0 4px var(--hl);}
 
 /* 画面右上に出る版数。ファイルを更新したらここを1つ上げます。
    表示されている数字で、新しいファイルが読み込まれているか確認できます。 */
-const BUILD = "v165";
+const BUILD = "v166";
 
 /* ================= 接続先 ================= */
 /* ★ Apps Script の「ウェブアプリのURL」（/exec で終わるもの）をここに貼ってください。
@@ -1520,7 +1520,6 @@ function thvStyle(){
     '.thv-fitem .thv-when{margin:0;}' +
     '.thv-fitem .thv-img,.thv-fitem .thv-err{flex-basis:100%;}' +
     '.thv-posts{margin-top:14px;border-top:2px solid var(--line-strong);padding-top:8px;}' +
-    '.thv-posts summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--accent);padding:4px 0;}' +
     '.thv-mask{color:var(--muted);margin:0 1px;}';
   document.head.appendChild(st);
 }
@@ -1934,10 +1933,14 @@ function openThreadView(t, onlyUrl){
         });
         p.body.appendChild(box);
       }
-      const det = document.createElement('details');
+      /* ★v166 投稿は畳まず、添付の下に見出しを付けてそのまま出します。
+         添付は上にまとめてあるので先に見る流れは変わらず、畳むと作業者あての投稿まで1回押さないと見えないため
+         (本人 12/14「投稿を見るってたたむ意味ある？」) */
+      const det = document.createElement('div');
       det.className = 'thv-posts';
-      const sum = document.createElement('summary');
-      sum.textContent = '投稿を見る (' + msgs.length + '件)';
+      const sum = document.createElement('div');
+      sum.className = 'thv-sec';
+      sum.textContent = '投稿 (' + msgs.length + '件)';
       det.appendChild(sum);
       p.body.appendChild(det);
       msgs.forEach(function(m){
