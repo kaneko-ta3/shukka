@@ -530,7 +530,7 @@ button.chg.on{box-shadow:0 0 0 2px var(--ground), 0 0 0 4px var(--hl);}
 
 /* 画面右上に出る版数。ファイルを更新したらここを1つ上げます。
    表示されている数字で、新しいファイルが読み込まれているか確認できます。 */
-const BUILD = "v160";
+const BUILD = "v161";
 
 /* ================= 接続先 ================= */
 /* ★ Apps Script の「ウェブアプリのURL」（/exec で終わるもの）をここに貼ってください。
@@ -1469,7 +1469,7 @@ function thvStyle(){
   st.textContent =
     '.thv-ov{position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.55);display:flex;justify-content:center;align-items:flex-start;padding:24px 12px;overflow:auto;}' +
     '.thv-box{width:100%;max-width:760px;min-width:0;background:var(--surface);color:var(--ink);border:2px solid var(--frame,#8C9C97);border-radius:12px;box-shadow:var(--shadow);}' +
-    '.thv-head{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:1;background:var(--surface);border-radius:10px 10px 0 0;}' +
+    '.thv-head{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:2px solid var(--line-strong);position:sticky;top:0;z-index:1;background:var(--surface);border-radius:10px 10px 0 0;}' +
     '.thv-title{font-weight:700;font-size:16px;flex:1;min-width:0;}' +
     '.thv-close{font:inherit;font-size:20px;line-height:1;background:none;border:2px solid var(--line-strong);color:var(--ink);border-radius:6px;padding:4px 10px;cursor:pointer;}' +
     '.thv-note{font-size:12px;color:var(--muted);padding:8px 14px 0;}' +
@@ -1485,14 +1485,13 @@ function thvStyle(){
       '.thv-box.two .thv-tabs{display:none;}' +
       '.thv-box.two .thv-panes{overflow:visible;height:auto !important;}' +
       '.thv-box.two .thv-pane{flex:1 1 0;}' +
-      '.thv-box.two .thv-pane + .thv-pane{border-left:1px solid var(--line);}' +
+      '.thv-box.two .thv-pane + .thv-pane{border-left:2px solid var(--line-strong);}' +
       '.thv-box.two .thv-ph{display:block;}' +
     '}' +
-    '.thv-msg{padding:16px 0;border-bottom:1px solid var(--line);}' +
+    '.thv-msg{padding:16px 0;border-bottom:2px solid var(--line-strong);}' +
     '.thv-msg:first-child{padding-top:8px;}' +
     '.thv-msg:last-child{border-bottom:0;}' +
     '.thv-mhead{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:6px;}' +
-    '.thv-who{font-size:14px;font-weight:800;color:var(--ink);}' +
     '.thv-mhead .thv-when{margin:0;}' +
     '.thv-table td:first-child{white-space:nowrap;}' +
     '.thv-table tr.thv-foot td{border-top:2px solid var(--line-strong);font-weight:800;}' +
@@ -1501,7 +1500,7 @@ function thvStyle(){
     '.thv-text{white-space:pre-wrap;word-break:break-word;font-size:15px;line-height:1.65;color:var(--ink);}' +
     '.thv-b{font-weight:800;}' +
     '.thv-em{font-style:normal;text-decoration:underline;text-decoration-color:var(--line-strong);text-underline-offset:3px;}' +
-    '.thv-code{font-family:"IBM Plex Mono",monospace;font-size:.9em;background:var(--surface-2);border:1px solid var(--line);border-radius:3px;padding:0 4px;}' +
+    '.thv-code{font-family:"IBM Plex Mono",monospace;font-size:.9em;background:var(--surface-2);border:1px solid var(--line-strong);border-radius:3px;padding:0 4px;}' +
     '.thv-s{color:var(--muted);}' +
     '.thv-pre{font-family:"IBM Plex Mono",monospace;font-size:12px;line-height:1.5;background:var(--surface-2);border:2px solid var(--line-strong);border-radius:4px;padding:8px 10px;margin:6px 0;white-space:pre-wrap;word-break:break-word;}' +
     '.thv-text a{color:var(--accent);}' +
@@ -1509,9 +1508,9 @@ function thvStyle(){
     '.thv-file{min-width:0;font:inherit;font-size:13px;font-weight:700;color:var(--ink);background:var(--surface-2);border:2px solid var(--line-strong);border-radius:5px;padding:4px 10px;cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}' +
     '.thv-img{display:block;max-width:100%;margin-top:6px;border-radius:4px;}' +
     '.thv-err{color:var(--danger);font-size:13px;margin-top:4px;}' +
-    '.thv-table{max-width:100%;border:2px solid var(--line-strong);border-collapse:collapse;margin:6px 0;font-size:13px;line-height:1.45;white-space:normal;}' +
+    '.thv-table{max-width:100%;border:2px solid var(--frame,#8C9C97);border-collapse:collapse;margin:6px 0;font-size:13px;line-height:1.45;white-space:normal;}' +
     '.thv-table tbody tr:nth-child(even) td{background:rgba(231,237,234,.08);}' +
-    '.thv-table th,.thv-table td{border:1px solid var(--line);padding:4px 10px;text-align:left;vertical-align:top;}' +
+    '.thv-table th,.thv-table td{border:1px solid var(--line-strong);padding:4px 10px;text-align:left;vertical-align:top;}' +
     '.thv-table th{background:var(--surface-2);color:var(--muted);font-weight:700;}' +
     '.thv-table td.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;font-family:"IBM Plex Mono",monospace;}' +
     '.thv-sec{font-size:13px;font-weight:700;color:var(--muted);margin:8px 0 6px;}' +
@@ -1519,7 +1518,7 @@ function thvStyle(){
     '.thv-fitem{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;}' +
     '.thv-fitem .thv-when{margin:0;}' +
     '.thv-fitem .thv-img,.thv-fitem .thv-err{flex-basis:100%;}' +
-    '.thv-posts{margin-top:14px;border-top:1px solid var(--line);padding-top:8px;}' +
+    '.thv-posts{margin-top:14px;border-top:2px solid var(--line-strong);padding-top:8px;}' +
     '.thv-posts summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--accent);padding:4px 0;}' +
     '.thv-mask{color:var(--muted);margin:0 1px;}';
   document.head.appendChild(st);
@@ -1943,17 +1942,10 @@ function openThreadView(t, onlyUrl){
       msgs.forEach(function(m){
         const row = document.createElement('div');
         row.className = 'thv-msg';
-        /* ★v159 名前を太く先に、日時は弱く後ろに (本人 12/14「誰の発言なのかわかるようにしたい」) */
+        /* ★v161 名前は出さず日時だけ (Slack から名前を引けないため。本人 12/14「名前は無理そうだから書かなくていいや」) */
         const w = document.createElement('div');
-        w.className = 'thv-mhead';
-        const wn = document.createElement('span');
-        wn.className = 'thv-who';
-        wn.textContent = m.who || '名前不明';
-        const wt = document.createElement('span');
-        wt.className = 'thv-when';
-        wt.textContent = thvWhen(m.ts);
-        w.appendChild(wn);
-        w.appendChild(wt);
+        w.className = 'thv-when';
+        w.textContent = thvWhen(m.ts);
         const tx = document.createElement('div');
         tx.className = 'thv-text';
         thvText(tx, m.text, onSlack);
