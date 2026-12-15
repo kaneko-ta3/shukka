@@ -530,7 +530,7 @@ button.chg.on{box-shadow:0 0 0 2px var(--ground), 0 0 0 4px var(--hl);}
 
 /* 画面右上に出る版数。ファイルを更新したらここを1つ上げます。
    表示されている数字で、新しいファイルが読み込まれているか確認できます。 */
-const BUILD = "v166";
+const BUILD = "v167";
 
 /* ================= 接続先 ================= */
 /* ★ Apps Script の「ウェブアプリのURL」（/exec で終わるもの）をここに貼ってください。
@@ -1605,14 +1605,39 @@ function thvText(el, s, onSlack){
   }
   flush();
 }
+/* ★v167 作業者の画面では、全部が伏せた金額 (□) の列を表から外します。読めない列がスマホの幅を食うため (12/15)。
+   管理の画面は金額が出るので、外れる列はありません */
+const THV_MASKED_CELL = /^[@＠¥￥]?■■(万円|円|%|％)?$/;
+function thvKeepCols(rows){
+  const n = rows.reduce(function(m, r){ return Math.max(m, r.length); }, 0);
+  const drop = [];
+  for (let k = 0; k < n; k++){
+    let masked = 0, other = 0;
+    rows.forEach(function(r){
+      const c = String(r[k] == null ? '' : r[k]).trim();
+      if (THV_MASKED_CELL.test(c)) masked++;
+      else if (c && c !== '-') other++;
+    });
+    if (masked && !other) drop.push(k);
+  }
+  return function(r){ return r.filter(function(c, k){ return drop.indexOf(k) < 0; }); };
+}
+/* 列を外した後に、名前のほかに中身が残らない行 (伏せた合計の行など) は出しません */
+function thvEmptyRow(before, after){
+  return before.some(function(c){ return /■■/.test(c); }) &&
+    after.filter(function(c){ return String(c).trim() && String(c).trim() !== '-'; }).length <= 1;
+}
 function thvTable(rows, onSlack){
   const cells = function(line){
     return line.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(function(c){ return c.trim(); });
   };
   const isSep = function(cs){ return cs.length && cs.every(function(c){ return /^:?-{2,}:?$/.test(c); }); };
   const data = rows.map(cells);
-  const head = data.length > 1 && isSep(data[1]) ? data[0] : null;
-  const body = data.filter(function(cs, k){ return !isSep(cs) && !(head && k === 0); });
+  let head = data.length > 1 && isSep(data[1]) ? data[0] : null;
+  let body = data.filter(function(cs, k){ return !isSep(cs) && !(head && k === 0); });
+  const kp = thvKeepCols(body);
+  if (head) head = kp(head);
+  body = body.map(function(r){ const a = kp(r); return thvEmptyRow(r, a) ? null : a; }).filter(Boolean);
   const tb = document.createElement('table');
   tb.className = 'thv-table';
   if (head){
@@ -1729,6 +1754,9 @@ function thvSpaceCells(blk){
 /* ★v159 thvSpaceCells で組んだ列から表を作ります。合計などの線の下の行は太字で出します */
 function thvGrid(sp, onSlack){
   const n = (sp.head || sp.body[0]).length;
+  const kp = thvKeepCols(sp.body.concat(sp.foot));
+  const keepRow = function(r){ const a = kp(r); return thvEmptyRow(r, a) ? null : a; };
+  sp = {head: sp.head ? kp(sp.head) : null, body: sp.body.map(keepRow).filter(Boolean), foot: sp.foot.map(keepRow).filter(Boolean)};
   const numCol = function(k){ return k >= (n >= 4 ? 2 : 1); };
   const tb = document.createElement('table');
   tb.className = 'thv-table';
