@@ -530,7 +530,7 @@ button.chg.on{box-shadow:0 0 0 2px var(--ground), 0 0 0 4px var(--hl);}
 
 /* 画面右上に出る版数。ファイルを更新したらここを1つ上げます。
    表示されている数字で、新しいファイルが読み込まれているか確認できます。 */
-const BUILD = "v167";
+const BUILD = "v168";
 
 /* ================= 接続先 ================= */
 /* ★ Apps Script の「ウェブアプリのURL」（/exec で終わるもの）をここに貼ってください。
@@ -1785,9 +1785,9 @@ function thvFile(no, url, f, wrap){
   b.textContent = '📎 ' + (f.name || '添付');
   b.title = f.name || '';
   b.addEventListener('click', function(){
-    const isImg = /^image\//.test(f.mime || '');
-    /* 画像以外は別のタブで開きます。読み終わってから開くとブラウザに止められるので、先にタブだけ開きます */
-    const win = isImg ? null : window.open('', '_blank');
+    /* ★v168 写真も PDF と同じく別のタブで開きます (窓の中に出すと長くなるため。本人 12/15「pngも新しいタブで開くがデフォでいい」)。
+       読み終わってから開くとブラウザに止められるので、先にタブだけ開きます */
+    const win = window.open('', '_blank');
     const old = b.textContent;
     b.textContent = '読み込み中…';
     b.disabled = true;
@@ -1796,15 +1796,6 @@ function thvFile(no, url, f, wrap){
       const u8 = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
       const href = URL.createObjectURL(new Blob([u8], {type: j.mime || 'application/octet-stream'}));
-      if (isImg){
-        const img = document.createElement('img');
-        img.className = 'thv-img';
-        img.src = href;
-        img.alt = f.name || '';
-        wrap.appendChild(img);
-        b.remove();
-        return;
-      }
       if (win){ win.location.href = href; }
       else {
         const a = document.createElement('a');
