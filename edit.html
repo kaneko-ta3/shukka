@@ -812,7 +812,7 @@ button.chg.on{box-shadow:0 0 0 2px var(--ground), 0 0 0 4px var(--hl);}
 (function(){
 "use strict";
 
-const BUILD = "v168";
+const BUILD = "v169";
 
 /* ================= 接続先 ================= */
 const API = window.SHUKKA_API || "";
@@ -2410,7 +2410,7 @@ function thvStyle(){
     '.thv-mhead{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:6px;}' +
     '.thv-mhead .thv-when{margin:0;}' +
     '.thv-via{font-size:12px;font-weight:700;color:var(--ink);border:1px solid var(--line-strong);border-radius:4px;padding:0 6px;}' +
-    '.thv-table td:first-child{white-space:nowrap;}' +
+    '.thv-table td.nw{white-space:nowrap;}' +
     '.thv-table tr.thv-foot td{border-top:2px solid var(--line-strong);font-weight:800;}' +
     '.thv-table tr.thv-foot2 td{font-weight:800;}' +
     '.thv-when{font-size:12px;color:var(--muted);margin-bottom:4px;font-family:"IBM Plex Mono",monospace;}' +
@@ -2422,14 +2422,23 @@ function thvStyle(){
     '.thv-pre{font-family:"IBM Plex Mono",monospace;font-size:12px;line-height:1.5;background:var(--surface-2);border:2px solid var(--line-strong);border-radius:4px;padding:8px 10px;margin:6px 0;white-space:pre-wrap;word-break:break-word;}' +
     '.thv-text a{color:var(--accent);}' +
     '.thv-files{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;}' +
-    '.thv-file{min-width:0;font:inherit;font-size:13px;font-weight:700;color:var(--ink);background:var(--surface-2);border:2px solid var(--line-strong);border-radius:5px;padding:4px 10px;cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}' +
+    '.thv-file{min-width:0;font:inherit;font-size:13px;font-weight:700;color:var(--ink);background:var(--surface-2);border:2px solid var(--line-strong);border-radius:5px;padding:4px 10px;cursor:pointer;max-width:100%;display:inline-flex;align-items:center;gap:8px;text-align:left;line-height:1.45;text-decoration:none;}' +
+    '.thv-kind{flex:none;min-width:2.8em;font-weight:800;color:var(--muted);}' +
+    '.thv-fname{min-width:0;overflow-wrap:anywhere;}' +
     '.thv-img{display:block;max-width:100%;margin-top:6px;border-radius:4px;}' +
     '.thv-err{color:var(--danger);font-size:13px;margin-top:4px;}' +
+    '.thv-tw{max-width:100%;overflow-x:auto;}' +
     '.thv-table{max-width:100%;border:2px solid var(--frame,#8C9C97);border-collapse:collapse;margin:6px 0;font-size:13px;line-height:1.45;white-space:normal;}' +
     '.thv-table tbody tr:nth-child(even) td{background:rgba(231,237,234,.08);}' +
-    '.thv-table th,.thv-table td{border:1px solid var(--line-strong);padding:4px 10px;text-align:left;vertical-align:top;}' +
+    '.thv-table th,.thv-table td{border:1px solid var(--line-strong);padding:4px 8px;text-align:left;vertical-align:top;}' +
     '.thv-table th{background:var(--surface-2);color:var(--muted);font-weight:700;}' +
     '.thv-table td.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;font-family:"IBM Plex Mono",monospace;}' +
+    '.thv-sec{font-size:13px;font-weight:700;color:var(--muted);margin:8px 0 6px;}' +
+    '.thv-allfiles{display:flex;flex-direction:column;gap:6px;}' +
+    '.thv-fitem{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;}' +
+    '.thv-fitem .thv-when{margin:0;}' +
+    '.thv-fitem .thv-err{flex-basis:100%;}' +
+    '.thv-posts{margin-top:14px;border-top:2px solid var(--line-strong);padding-top:8px;}' +
     '.thv-mask{color:var(--muted);margin:0 1px;}';
   document.head.appendChild(st);
 }
@@ -2560,16 +2569,20 @@ function thvTable(rows, onSlack){
   const tbody = document.createElement('tbody');
   body.forEach(function(cs){
     const tr = document.createElement('tr');
-    cs.forEach(function(c){
+    cs.forEach(function(c, k){
       const td = document.createElement('td');
       if (/^[0-9０-９][0-9０-９,，.．\/]*$/.test(c)) td.className = 'num';
+      else if (!k && c.length <= 10) td.className = 'nw';
       thvInline(td, c, onSlack);
       tr.appendChild(td);
     });
     tbody.appendChild(tr);
   });
   tb.appendChild(tbody);
-  return tb;
+  const tw = document.createElement('div');
+  tw.className = 'thv-tw';
+  tw.appendChild(tb);
+  return tw;
 }
 /* ★v158 Slack の書式を見た目に直します (本人 12/14「元々太字のとこは太字にするとかで何が大事なのか見やすいように」)。
    *太字* → 太字、_斜体_ → 下線 (日本語の斜体は読みにくいため)、`コード` → 等幅、~取り消し~ → 取り消し線 */
@@ -2675,7 +2688,9 @@ function thvGrid(sp, onSlack){
     if (cls) tr.className = cls;
     cs.forEach(function(c, k){
       const td = document.createElement(tag);
-      if (numCol(k) && (/^[0-9０-９■]/.test(c) || c === '-' || tag === 'th')) td.className = 'num';
+      /* ★v169 折り返さないのは短い数字と短い SKU だけ。長い品名まで折り返さずにいたので、隣の欄へはみ出していた (本人 12/16「落札の表が入札にはみでてる」) */
+      if (numCol(k) && c.length <= 14 && (/^[0-9０-９■]/.test(c) || c === '-' || tag === 'th')) td.className = 'num';
+      else if (!k && c.length <= 10) td.className = 'nw';
       thvInline(td, c, onSlack);
       tr.appendChild(td);
     });
@@ -2686,20 +2701,41 @@ function thvGrid(sp, onSlack){
   sp.body.forEach(function(cs){ tbody.appendChild(row(cs, 'td')); });
   sp.foot.forEach(function(cs, k){ tbody.appendChild(row(cs, 'td', k ? 'thv-foot2' : 'thv-foot')); });
   tb.appendChild(tbody);
-  return tb;
+  const tw = document.createElement('div');
+  tw.className = 'thv-tw';
+  tw.appendChild(tb);
+  return tw;
+}
+/* ★v169 添付の種類。名前だけでは Word か PDF か分からないため、ボタンの頭に出します (本人 12/16「wordどれやねん」) */
+function thvKind(f){
+  const m = /\.([A-Za-z0-9]{1,5})$/.exec(f.name || '');
+  const x = m ? m[1].toLowerCase() : '';
+  const t = f.mime || '';
+  if (x === 'pdf' || t === 'application/pdf') return 'PDF';
+  if (/^docx?$/.test(x) || /wordprocessing|msword/.test(t)) return 'Word';
+  if (/^xls[xm]?$/.test(x) || /spreadsheetml|ms-excel/.test(t)) return 'Excel';
+  if (/^pptx?$/.test(x) || /presentationml|powerpoint/.test(t)) return 'パワポ';
+  if (/^(png|jpe?g|gif|webp|heic|bmp)$/.test(x) || /^image\//.test(t)) return '画像';
+  return x ? x.toUpperCase() : '添付';
 }
 function thvFile(no, url, f, wrap){
   const b = document.createElement('button');
   b.type = 'button';
   b.className = 'thv-file';
-  b.textContent = '📎 ' + (f.name || '添付');
-  b.title = f.name || '';
+  const kind = document.createElement('span');
+  kind.className = 'thv-kind';
+  kind.textContent = thvKind(f);
+  const nm = document.createElement('span');
+  nm.className = 'thv-fname';
+  nm.textContent = f.name || '(名前なし)';
+  b.appendChild(kind);
+  b.appendChild(nm);
   b.addEventListener('click', function(){
     /* ★v168 写真も PDF と同じく別のタブで開きます (窓の中に出すと長くなるため。本人 12/15「pngも新しいタブで開くがデフォでいい」)。
        読み終わってから開くとブラウザに止められるので、先にタブだけ開きます */
     const win = window.open('', '_blank');
-    const old = b.textContent;
-    b.textContent = '読み込み中…';
+    const old = nm.textContent;
+    nm.textContent = '読み込み中…';
     b.disabled = true;
     call('threadFile', {no: no, url: url || undefined, fid: f.id}).then(function(j){
       const bin = atob(j.b64);
@@ -2713,11 +2749,11 @@ function thvFile(no, url, f, wrap){
         a.className = 'thv-file';
         wrap.appendChild(a);
       }
-      b.textContent = old;
+      nm.textContent = old;
       b.disabled = false;
     }).catch(function(err){
       if (win) win.close();
-      b.textContent = old;
+      nm.textContent = old;
       b.disabled = false;
       const e = document.createElement('div');
       e.className = 'thv-err';
@@ -2837,6 +2873,35 @@ function openThreadView(t, onlyUrl){
     return call('thread', {no: t.code, url: p.url || undefined}).then(function(j){
       p.body.textContent = '';
       if (j.masked) note.hidden = false;
+      /* ★v169 作業者の画面と同じく、添付を上にまとめて出します (本人 12/16「編集用は上に集まらんのな」)。投稿の中のボタンも残します */
+      const all = [];
+      (j.messages || []).forEach(function(m){ (m.files || []).forEach(function(f){ all.push({f: f, ts: m.ts}); }); });
+      const det = document.createElement('div');
+      if (all.length){
+        const fh = document.createElement('div');
+        fh.className = 'thv-sec';
+        fh.textContent = '添付 (' + all.length + '件)';
+        p.body.appendChild(fh);
+        const fb = document.createElement('div');
+        fb.className = 'thv-allfiles';
+        all.forEach(function(x){
+          const item = document.createElement('div');
+          item.className = 'thv-fitem';
+          const fw = document.createElement('span');
+          fw.className = 'thv-when';
+          fw.textContent = thvWhen(x.ts);
+          item.appendChild(thvFile(t.code, p.url, x.f, item));
+          item.appendChild(fw);
+          fb.appendChild(item);
+        });
+        p.body.appendChild(fb);
+        det.className = 'thv-posts';
+        const sum = document.createElement('div');
+        sum.className = 'thv-sec';
+        sum.textContent = '投稿 (' + j.messages.length + '件)';
+        det.appendChild(sum);
+      }
+      p.body.appendChild(det);
       (j.messages || []).forEach(function(m){
         const row = document.createElement('div');
         row.className = 'thv-msg';
@@ -2865,7 +2930,7 @@ function openThreadView(t, onlyUrl){
           m.files.forEach(function(f){ fs.appendChild(thvFile(t.code, p.url, f, row)); });
           row.appendChild(fs);
         }
-        p.body.appendChild(row);
+        det.appendChild(row);
       });
       if (!(j.messages || []).length) p.body.textContent = 'スレッドに投稿がありません';
       return j;
