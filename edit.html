@@ -812,7 +812,7 @@ button.chg.on{box-shadow:0 0 0 2px var(--ground), 0 0 0 4px var(--hl);}
 (function(){
 "use strict";
 
-const BUILD = "v174";
+const BUILD = "v175";
 
 /* ================= 接続先 ================= */
 const API = window.SHUKKA_API || "";
@@ -2410,7 +2410,7 @@ function thvStyle(){
     '.thv-mhead{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:6px;}' +
     '.thv-mhead .thv-when{margin:0;}' +
     '.thv-who{font-size:14px;font-weight:700;color:var(--ink);}' +
-    '.thv-table td.nw{white-space:nowrap;}' +
+    '.thv-table td.nw,.thv-table th.nw{white-space:nowrap;}' +
     '.thv-table tr.thv-foot td{border-top:2px solid var(--line-strong);font-weight:800;}' +
     '.thv-table tr.thv-foot2 td{font-weight:800;}' +
     '.thv-when{font-size:12px;color:var(--muted);margin-bottom:4px;font-family:"IBM Plex Mono",monospace;}' +
@@ -2427,8 +2427,9 @@ function thvStyle(){
     '.thv-fname{min-width:0;overflow-wrap:anywhere;}' +
     '.thv-img{display:block;max-width:100%;margin-top:6px;border-radius:4px;}' +
     '.thv-err{color:var(--danger);font-size:13px;margin-top:4px;}' +
-    '.thv-tw{max-width:100%;overflow-x:auto;}' +
-    '.thv-table{max-width:100%;border:2px solid var(--frame,#8C9C97);border-collapse:collapse;margin:6px 0;font-size:13px;line-height:1.45;white-space:normal;}' +
+    '.thv-tw{display:flex;margin:6px -14px;overflow-x:auto;overscroll-behavior-x:contain;}' +
+    '.thv-tw::before,.thv-tw::after{content:"";flex:0 9999 14px;}' +
+    '.thv-table{flex:0 1 auto;border:2px solid var(--frame,#8C9C97);border-collapse:collapse;margin:0;font-size:13px;line-height:1.45;white-space:normal;}' +
     '.thv-table tbody tr:nth-child(even) td{background:rgba(231,237,234,.08);}' +
     '.thv-table th,.thv-table td{border:1px solid var(--line-strong);padding:4px 8px;text-align:left;vertical-align:top;}' +
     '.thv-table th{background:var(--surface-2);color:var(--muted);font-weight:700;}' +
@@ -2548,6 +2549,22 @@ function thvEmptyRow(before, after){
   return before.some(function(c){ return /■■/.test(c); }) &&
     after.filter(function(c){ return String(c).trim() && String(c).trim() !== '-'; }).length <= 1;
 }
+/* ★v175 表を、窓の枠の左右いっぱいまで使える箱に入れます。長い字の列は最低12字ぶんの幅を持たせ、
+   入りきらない分は表の中だけ横に送ります (本人 12/16「商品内容が3文字で改行されるくらい表がせまいのがだめ、横スクロールしていい」) */
+function thvTableBox(tb){
+  tb.querySelectorAll('th,td').forEach(function(c){
+    if (/(^| )(num|nw)( |$)/.test(c.className) && c.tagName === 'TD') return;
+    const t = c.textContent;
+    let w = 0;
+    for (let i = 0; i < t.length; i++) w += t.charCodeAt(i) < 256 ? 0.6 : 1;
+    if (c.tagName === 'TH'){ if (w <= 10) c.classList.add('nw'); return; }
+    if (w) c.style.minWidth = 'calc(' + Math.min(12, Math.ceil(w)) + 'em + 18px)';
+  });
+  const tw = document.createElement('div');
+  tw.className = 'thv-tw';
+  tw.appendChild(tb);
+  return tw;
+}
 function thvTable(rows, onSlack){
   const cells = function(line){
     return line.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(function(c){ return c.trim(); });
@@ -2581,10 +2598,7 @@ function thvTable(rows, onSlack){
     tbody.appendChild(tr);
   });
   tb.appendChild(tbody);
-  const tw = document.createElement('div');
-  tw.className = 'thv-tw';
-  tw.appendChild(tb);
-  return tw;
+  return thvTableBox(tb);
 }
 /* ★v158 Slack の書式を見た目に直します (本人 12/14「元々太字のとこは太字にするとかで何が大事なのか見やすいように」)。
    *太字* → 太字、_斜体_ → 下線 (日本語の斜体は読みにくいため)、`コード` → 等幅、~取り消し~ → 取り消し線 */
@@ -2703,10 +2717,7 @@ function thvGrid(sp, onSlack){
   sp.body.forEach(function(cs){ tbody.appendChild(row(cs, 'td')); });
   sp.foot.forEach(function(cs, k){ tbody.appendChild(row(cs, 'td', k ? 'thv-foot2' : 'thv-foot')); });
   tb.appendChild(tbody);
-  const tw = document.createElement('div');
-  tw.className = 'thv-tw';
-  tw.appendChild(tb);
-  return tw;
+  return thvTableBox(tb);
 }
 /* ★v169 添付の種類。名前だけでは Word か PDF か分からないため、ボタンの頭に出します (本人 12/16「wordどれやねん」) */
 function thvKind(f){
