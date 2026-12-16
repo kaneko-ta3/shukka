@@ -812,7 +812,7 @@ button.chg.on{box-shadow:0 0 0 2px var(--ground), 0 0 0 4px var(--hl);}
 (function(){
 "use strict";
 
-const BUILD = "v171";
+const BUILD = "v172";
 
 /* ================= 接続先 ================= */
 const API = window.SHUKKA_API || "";
@@ -2433,6 +2433,8 @@ function thvStyle(){
     '.thv-table th,.thv-table td{border:1px solid var(--line-strong);padding:4px 8px;text-align:left;vertical-align:top;}' +
     '.thv-table th{background:var(--surface-2);color:var(--muted);font-weight:700;}' +
     '.thv-table td.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;font-family:"IBM Plex Mono",monospace;}' +
+    '.thv-starter{display:flex;align-items:baseline;gap:8px;font-size:15px;font-weight:700;color:var(--ink);margin:4px 0 10px;}' +
+    '.thv-starter span{font-size:13px;color:var(--muted);}' +
     '.thv-sec{font-size:13px;font-weight:700;color:var(--muted);margin:8px 0 6px;}' +
     '.thv-allfiles{display:flex;flex-direction:column;gap:6px;}' +
     '.thv-fitem{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;}' +
@@ -2907,6 +2909,16 @@ function openThreadView(t, onlyUrl){
     return call('thread', {no: t.code, url: p.url || undefined}).then(function(j){
       p.body.textContent = '';
       if (j.masked) note.hidden = false;
+      /* ★v172 スレッドを立てた人。直接聞く相手がすぐ分かるように、一番上に出します (本人 12/16)。編集用だけ */
+      if (j.starter){
+        const sb = document.createElement('div');
+        sb.className = 'thv-starter';
+        const sl = document.createElement('span');
+        sl.textContent = 'スレッドを立てた人';
+        sb.appendChild(sl);
+        sb.appendChild(document.createTextNode(j.starter));
+        p.body.appendChild(sb);
+      }
       /* ★v169 作業者の画面と同じく、添付を上にまとめて出します (本人 12/16「編集用は上に集まらんのな」)。投稿の中のボタンも残します */
       const all = [];
       (j.messages || []).forEach(function(m){ (m.files || []).forEach(function(f){ all.push({f: f, ts: m.ts}); }); });
