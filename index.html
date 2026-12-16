@@ -530,7 +530,7 @@ button.chg.on{box-shadow:0 0 0 2px var(--ground), 0 0 0 4px var(--hl);}
 
 /* 画面右上に出る版数。ファイルを更新したらここを1つ上げます。
    表示されている数字で、新しいファイルが読み込まれているか確認できます。 */
-const BUILD = "v176";
+const BUILD = "v177";
 
 /* ================= 接続先 ================= */
 /* ★ Apps Script の「ウェブアプリのURL」（/exec で終わるもの）をここに貼ってください。
@@ -1479,7 +1479,7 @@ function thvStyle(){
     '.thv-panes{display:flex;align-items:flex-start;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;}' +
     '.thv-panes::-webkit-scrollbar{display:none;}' +
     '.thv-pane{flex:0 0 100%;min-width:0;scroll-snap-align:start;scroll-margin-top:60px;padding:6px 14px 16px;}' +
-    '.thv-lb{display:none;margin-right:10px;white-space:nowrap;}' +
+    '.thv-lb{display:none;margin-right:2px;white-space:nowrap;}' +
     '.thv-lb.on{display:inline;}' +
     '.thv-lb2{display:none;}' +
     '@media (min-width:900px){' +
@@ -1953,12 +1953,12 @@ function openThreadView(t, onlyUrl){
     if (p.label){
       p.lb = document.createElement('span');
       p.lb.className = 'thv-lb' + (i ? '' : ' on');
-      p.lb.textContent = p.label + 'スレッド';
+      p.lb.textContent = '【' + p.label + '】';
       title.insertBefore(p.lb, title.lastChild);
       if (i){
         const lb2 = document.createElement('div');
         lb2.className = 'thv-lb2';
-        lb2.textContent = p.label + 'スレッド';
+        lb2.textContent = '【' + p.label + '】';
         head.insertBefore(lb2, close);
       }
     }
