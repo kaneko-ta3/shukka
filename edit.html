@@ -812,7 +812,7 @@ button.chg.on{box-shadow:0 0 0 2px var(--ground), 0 0 0 4px var(--hl);}
 (function(){
 "use strict";
 
-const BUILD = "v169";
+const BUILD = "v170";
 
 /* ================= 接続先 ================= */
 const API = window.SHUKKA_API || "";
@@ -2423,6 +2423,7 @@ function thvStyle(){
     '.thv-text a{color:var(--accent);}' +
     '.thv-files{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;}' +
     '.thv-file{min-width:0;font:inherit;font-size:13px;font-weight:700;color:var(--ink);background:var(--surface-2);border:2px solid var(--line-strong);border-radius:5px;padding:4px 10px;cursor:pointer;max-width:100%;display:inline-flex;align-items:center;gap:8px;text-align:left;line-height:1.45;text-decoration:none;}' +
+    '.thv-raw{font:inherit;font-size:12px;font-weight:700;color:var(--muted);background:none;border:0;padding:4px 2px;cursor:pointer;text-decoration:underline;text-underline-offset:3px;white-space:nowrap;}' +
     '.thv-kind{flex:none;min-width:2.8em;font-weight:800;color:var(--muted);}' +
     '.thv-fname{min-width:0;overflow-wrap:anywhere;}' +
     '.thv-img{display:block;max-width:100%;margin-top:6px;border-radius:4px;}' +
@@ -2718,6 +2719,41 @@ function thvKind(f){
   if (/^(png|jpe?g|gif|webp|heic|bmp)$/.test(x) || /^image\//.test(t)) return '画像';
   return x ? x.toUpperCase() : '添付';
 }
+/* ★v170 Word・Excel などは Slack が作った PDF の写しで開くので、行間などが元と違うことがあります。
+   そのとき用に、元のファイルを保存するボタンを添えます (本人 12/16「行間幅が変、とくに納入場所」)。ほかの種類には出しません */
+function thvRaw(no, url, f, wrap){
+  const k = thvKind(f);
+  if (!/^(Word|Excel|パワポ)$/.test(k)) return null;
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'thv-raw';
+  b.textContent = '元の' + k;
+  b.title = '元のファイルを保存します';
+  b.addEventListener('click', function(){
+    b.textContent = '読み込み中…';
+    b.disabled = true;
+    const back = function(){ b.textContent = '元の' + k; b.disabled = false; };
+    call('threadFile', {no: no, url: url || undefined, fid: f.id, raw: '1'}).then(function(j){
+      const bin = atob(j.b64);
+      const u8 = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([u8], {type: j.mime || 'application/octet-stream'}));
+      a.download = j.name || f.name || 'file';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      back();
+    }).catch(function(err){
+      back();
+      const e = document.createElement('div');
+      e.className = 'thv-err';
+      e.textContent = err.message;
+      wrap.appendChild(e);
+    });
+  });
+  return b;
+}
 function thvFile(no, url, f, wrap){
   const b = document.createElement('button');
   b.type = 'button';
@@ -2891,6 +2927,8 @@ function openThreadView(t, onlyUrl){
           fw.className = 'thv-when';
           fw.textContent = thvWhen(x.ts);
           item.appendChild(thvFile(t.code, p.url, x.f, item));
+          const rawB = thvRaw(t.code, p.url, x.f, item);
+          if (rawB) item.appendChild(rawB);
           item.appendChild(fw);
           fb.appendChild(item);
         });
