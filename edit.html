@@ -812,7 +812,7 @@ button.chg.on{box-shadow:0 0 0 2px var(--ground), 0 0 0 4px var(--hl);}
 (function(){
 "use strict";
 
-const BUILD = "v173";
+const BUILD = "v174";
 
 /* ================= 接続先 ================= */
 const API = window.SHUKKA_API || "";
@@ -2410,7 +2410,6 @@ function thvStyle(){
     '.thv-mhead{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:6px;}' +
     '.thv-mhead .thv-when{margin:0;}' +
     '.thv-who{font-size:14px;font-weight:700;color:var(--ink);}' +
-    '.thv-via{font-size:12px;font-weight:700;color:var(--ink);border:1px solid var(--line-strong);border-radius:4px;padding:0 6px;}' +
     '.thv-table td.nw{white-space:nowrap;}' +
     '.thv-table tr.thv-foot td{border-top:2px solid var(--line-strong);font-weight:800;}' +
     '.thv-table tr.thv-foot2 td{font-weight:800;}' +
@@ -2958,20 +2957,15 @@ function openThreadView(t, onlyUrl){
         const wt = document.createElement('span');
         wt.className = 'thv-when';
         wt.textContent = thvWhen(m.ts);
-        if (m.who){
+        /* ★v174 Claude などのアプリから送った投稿は「名前(Claude)」と出します (本人 12/16「誰々(Claude)にして」) */
+        const whoTx = m.via ? (m.who ? m.who + '(' + m.via + ')' : m.via) : m.who;
+        if (whoTx){
           const wn = document.createElement('span');
           wn.className = 'thv-who';
-          wn.textContent = m.who;
+          wn.textContent = whoTx;
           w.appendChild(wn);
         }
         w.appendChild(wt);
-        if (m.via){
-          /* ★v163 Claude などのアプリから送った投稿は札で分かるように (Slack の「使用して送信されました」。本人 12/14) */
-          const vv = document.createElement('span');
-          vv.className = 'thv-via';
-          vv.textContent = m.via + ' が送信';
-          w.appendChild(vv);
-        }
         const tx = document.createElement('div');
         tx.className = 'thv-text';
         thvText(tx, m.text, onSlack);
