@@ -812,7 +812,7 @@ button.chg.on{box-shadow:0 0 0 2px var(--ground), 0 0 0 4px var(--hl);}
 (function(){
 "use strict";
 
-const BUILD = "v175";
+const BUILD = "v176";
 
 /* ================= 接続先 ================= */
 const API = window.SHUKKA_API || "";
@@ -2394,15 +2394,20 @@ function thvStyle(){
     '.thv-tab.on{color:var(--accent-ink);background:var(--accent);border-color:var(--accent);}' +
     '.thv-panes{display:flex;align-items:flex-start;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;}' +
     '.thv-panes::-webkit-scrollbar{display:none;}' +
-    '.thv-pane{flex:0 0 100%;min-width:0;scroll-snap-align:start;padding:6px 14px 16px;}' +
-    '.thv-ph{display:none;font-size:13px;font-weight:700;color:var(--muted);padding:6px 0 2px;}' +
+    '.thv-pane{flex:0 0 100%;min-width:0;scroll-snap-align:start;scroll-margin-top:60px;padding:6px 14px 16px;}' +
+    '.thv-lb{display:none;margin-right:10px;white-space:nowrap;}' +
+    '.thv-lb.on{display:inline;}' +
+    '.thv-lb2{display:none;}' +
     '@media (min-width:900px){' +
       '.thv-box.two{max-width:1400px;}' +
       '.thv-box.two .thv-tabs{display:none;}' +
       '.thv-box.two .thv-panes{overflow:visible;height:auto !important;}' +
       '.thv-box.two .thv-pane{flex:1 1 0;}' +
       '.thv-box.two .thv-pane + .thv-pane{border-left:2px solid var(--line-strong);}' +
-      '.thv-box.two .thv-ph{display:block;}' +
+      '.thv-box.two .thv-title{flex:0 1 auto;max-width:calc(50% - 14px);margin-right:auto;}' +
+      '.thv-box.two .thv-title .thv-lb{display:none;}' +
+      '.thv-box.two .thv-title .thv-lb:first-child{display:inline;}' +
+      '.thv-box.two .thv-lb2{display:flex;align-items:center;position:absolute;top:0;bottom:0;left:calc(50% - 1px);padding-left:14px;border-left:2px solid var(--line-strong);font-weight:700;font-size:16px;}' +
     '}' +
     '.thv-msg{padding:16px 0;border-bottom:2px solid var(--line-strong);}' +
     '.thv-msg:first-child{padding-top:8px;}' +
@@ -2824,7 +2829,7 @@ function openThreadView(t, onlyUrl){
   head.className = 'thv-head';
   const title = document.createElement('div');
   title.className = 'thv-title';
-  title.textContent = (t.name || '') + (onlyUrl ? ' のスレッド (リンク先)' : ' のスレッド');
+  title.textContent = (t.name || '') + (onlyUrl ? ' のスレッド (リンク先)' : '');
   const close = document.createElement('button');
   close.type = 'button';
   close.className = 'thv-close';
@@ -2861,12 +2866,22 @@ function openThreadView(t, onlyUrl){
     p.tab = b;
     p.el = document.createElement('div');
     p.el.className = 'thv-pane';
-    const ph = document.createElement('div');
-    ph.className = 'thv-ph';
-    ph.textContent = p.label + 'スレッド';
+    /* ★v176 落札か入札かは、上に固定される見出しの行に出します。狭い画面は今見ている方、広い画面は左右に並べます
+       (本人 12/16「上に固定されるとこに落札なのか入札なのかがあるといい」「ボタンごとはだめじゃね、高さ取りすぎ」) */
+    if (p.label){
+      p.lb = document.createElement('span');
+      p.lb.className = 'thv-lb' + (i ? '' : ' on');
+      p.lb.textContent = p.label + 'スレッド';
+      title.insertBefore(p.lb, title.lastChild);
+      if (i){
+        const lb2 = document.createElement('div');
+        lb2.className = 'thv-lb2';
+        lb2.textContent = p.label + 'スレッド';
+        head.insertBefore(lb2, close);
+      }
+    }
     p.body = document.createElement('div');
     p.body.textContent = '読み込み中…';
-    p.el.appendChild(ph);
     p.el.appendChild(p.body);
     wrap.appendChild(p.el);
   });
@@ -2889,7 +2904,7 @@ function openThreadView(t, onlyUrl){
   }
   function mark(i){
     if (i < 0 || i >= panes.length) return;
-    panes.forEach(function(p, k){ p.tab.classList.toggle('on', k === i); });
+    panes.forEach(function(p, k){ p.tab.classList.toggle('on', k === i); if (p.lb) p.lb.classList.toggle('on', k === i); });
     if (i !== cur){ cur = i; fit(); }
   }
   wrap.addEventListener('scroll', function(){
