@@ -812,7 +812,7 @@ button.chg.on{box-shadow:0 0 0 2px var(--ground), 0 0 0 4px var(--hl);}
 (function(){
 "use strict";
 
-const BUILD = "v177";
+const BUILD = "v178";
 
 /* ================= 接続先 ================= */
 const API = window.SHUKKA_API || "";
@@ -2047,7 +2047,27 @@ function frozenList(key, list){
   return FROZEN.ids.map(byId).filter(Boolean);
 }
 
-function showDay(date){ openDay = date; statView = ""; focusId = null; FROZEN = null; renderDayView(); }
+/* ★v178 窓を開いた直後 0.5 秒は、窓の中のボタンやチェックを効かせません。
+   スマホで札を素早く2〜3回押すと、開いた窓のボタン (配置を解除・完了にする) が指の下に来て、
+   そのまま押されてしまうため。確かめは出さず、間違えたら元に戻す・取り消しで戻す
+   (本人 12/18「誤タップは避けたい、ただ、確認出すのはうざい」「直後に押せないようにしよう」) */
+const ACT_HOLD_MS = 500;
+let ACT_HOLD = 0;
+function actHold(){ ACT_HOLD = Date.now() + ACT_HOLD_MS; }
+function actGuard(box, skip){
+  if (!box || box._actGuard) return;
+  box._actGuard = true;
+  ['click', 'change', 'pointerup'].forEach(function(ev){
+    box.addEventListener(ev, function(e){
+      if (Date.now() >= ACT_HOLD) return;
+      const c = e.target.closest && e.target.closest('button, input, label, select');
+      if (!c || (skip && c.matches(skip))) return;
+      e.preventDefault();
+      e.stopPropagation();
+    }, true);
+  });
+}
+function showDay(date){ openDay = date; statView = ""; focusId = null; FROZEN = null; actHold(); renderDayView(); }
 
 /* 上のバーの数字を押して開く一覧。
    指ではマウスを乗せられないので、押しても開けるようにしてあります。
@@ -2059,6 +2079,7 @@ let focusId = null;
 function showStat(mode){
   if (!statTasks(mode).length) return;
   statView = mode; openDay = null;
+  actHold();
   renderDayView();
 }
 
@@ -2066,6 +2087,7 @@ function showStat(mode){
 function showTask(id){
   if (!byId(id)) return;
   focusId = id; statView = "one"; openDay = null;
+  actHold();
   renderDayView();
 }
 function statTasks(mode){
@@ -3353,6 +3375,7 @@ function toggleNoMake(t, x, row, cb){
 
 function renderDayView(){
   const box = document.getElementById("dayview");
+  actGuard(box, ".dv-close, #dv-close");
   if (statView){ renderStatView(); return; }
   if (!openDay){ box.hidden = true; return; }
   box.hidden = false;

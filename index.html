@@ -530,7 +530,7 @@ button.chg.on{box-shadow:0 0 0 2px var(--ground), 0 0 0 4px var(--hl);}
 
 /* 画面右上に出る版数。ファイルを更新したらここを1つ上げます。
    表示されている数字で、新しいファイルが読み込まれているか確認できます。 */
-const BUILD = "v177";
+const BUILD = "v178";
 
 /* ================= 接続先 ================= */
 /* ★ Apps Script の「ウェブアプリのURL」（/exec で終わるもの）をここに貼ってください。
@@ -663,6 +663,26 @@ function miscTime(m){
 }
 let TODAY = null;
 let view = null;          /* Date: 表示中の月 */
+/* ★v178 窓を開いた直後 0.5 秒は、窓の中のボタンやチェックを効かせません。
+   スマホで札を素早く2〜3回押すと、開いた窓のボタン (配置を解除・完了にする) が指の下に来て、
+   そのまま押されてしまうため。確かめは出さず、間違えたら元に戻す・取り消しで戻す
+   (本人 12/18「誤タップは避けたい、ただ、確認出すのはうざい」「直後に押せないようにしよう」) */
+const ACT_HOLD_MS = 500;
+let ACT_HOLD = 0;
+function actHold(){ ACT_HOLD = Date.now() + ACT_HOLD_MS; }
+function actGuard(box, skip){
+  if (!box || box._actGuard) return;
+  box._actGuard = true;
+  ['click', 'change', 'pointerup'].forEach(function(ev){
+    box.addEventListener(ev, function(e){
+      if (Date.now() >= ACT_HOLD) return;
+      const c = e.target.closest && e.target.closest('button, input, label, select');
+      if (!c || (skip && c.matches(skip))) return;
+      e.preventDefault();
+      e.stopPropagation();
+    }, true);
+  });
+}
 let openDate = null;      /* 'yyyy-MM-dd' or null（null なら月表示） */
 let pending = 0;
 let MEMO_FOCUS = false;   /* メモ欄に入力中か */
@@ -1101,7 +1121,7 @@ function renderMonth(){
     cell.appendChild(box);
     prevPos = nowPos;
     prevSeg = nowSeg;
-    cell.onclick = () => { openDate = date; render(); };
+    cell.onclick = () => { openDate = date; actHold(); render(); };
     grid.appendChild(cell);
   }
   cal.appendChild(grid);
@@ -1176,6 +1196,7 @@ function frozenDay(date, list){
 }
 
 function renderDay(){
+  actGuard(app, '#back, .view-month *');
   const dt = p(openDate);
   const fz = frozenDay(openDate, jobsOn(openDate));
   const list = fz.all;
