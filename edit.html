@@ -812,7 +812,7 @@ button.chg.on{box-shadow:0 0 0 2px var(--ground), 0 0 0 4px var(--hl);}
 (function(){
 "use strict";
 
-const BUILD = "v178";
+const BUILD = "v179";
 
 /* ================= 接続先 ================= */
 const API = window.SHUKKA_API || "";
@@ -2047,23 +2047,51 @@ function frozenList(key, list){
   return FROZEN.ids.map(byId).filter(Boolean);
 }
 
-/* ★v178 窓を開いた直後 0.5 秒は、窓の中のボタンやチェックを効かせません。
+/* ★v179 窓を開いた直後の誤タップよけ (ops の製造ボードと同じ形)。
    スマホで札を素早く2〜3回押すと、開いた窓のボタン (配置を解除・完了にする) が指の下に来て、
    そのまま押されてしまうため。確かめは出さず、間違えたら元に戻す・取り消しで戻す
-   (本人 12/18「誤タップは避けたい、ただ、確認出すのはうざい」「直後に押せないようにしよう」) */
-const ACT_HOLD_MS = 500;
-let ACT_HOLD = 0;
-function actHold(){ ACT_HOLD = Date.now() + ACT_HOLD_MS; }
+   (本人 12/18「誤タップは避けたい、ただ、確認出すのはうざい」「直後に押せないようにしよう」)。
+   ・窓を開いてから 0.6 秒は、窓の中のボタンやチェックを効かせない。その間に窓の中を叩くと、
+     叩くのが止まってから 0.6 秒まで延びる (連打が続くあいだはずっと効かない)
+   ・窓を開いたときに押した場所と同じ所 (上下左右 40px 以内) は、開いてから 1.5 秒効かせない */
+const ACT_HOLD_MS = 600;
+const ACT_SAME_MS = 1500;
+const ACT_SAME_PX = 40;
+let ACT_HOLD = 0, ACT_OPEN_AT = 0, ACT_X = -1e9, ACT_Y = -1e9, LAST_PX = -1e9, LAST_PY = -1e9;
+document.addEventListener('pointerdown', function(e){ LAST_PX = e.clientX; LAST_PY = e.clientY; }, true);
+function actHold(){
+  const n = Date.now();
+  ACT_HOLD = n + ACT_HOLD_MS; ACT_OPEN_AT = n; ACT_X = LAST_PX; ACT_Y = LAST_PY;
+}
+function actBlocked(e){
+  const n = Date.now();
+  if (n < ACT_HOLD) return true;
+  return n < ACT_OPEN_AT + ACT_SAME_MS && e.clientX != null
+    && Math.abs(e.clientX - ACT_X) < ACT_SAME_PX && Math.abs(e.clientY - ACT_Y) < ACT_SAME_PX;
+}
 function actGuard(box, skip){
   if (!box || box._actGuard) return;
   box._actGuard = true;
-  ['click', 'change', 'pointerup'].forEach(function(ev){
+  let block = false, at = 0;
+  const ctrl = function(e){
+    const c = e.target.closest && e.target.closest('button, input, label, select');
+    return c && !(skip && c.matches(skip)) ? c : null;
+  };
+  const stop = function(e){ e.preventDefault(); e.stopPropagation(); };
+  box.addEventListener('pointerdown', function(e){
+    const n = Date.now();
+    if (n < ACT_HOLD) ACT_HOLD = n + ACT_HOLD_MS;   /* 叩き続けるあいだは延ばす */
+    if (!ctrl(e)){ block = false; at = 0; return; }
+    block = actBlocked(e); at = n;
+    if (block) stop(e);
+  }, true);
+  ['pointerup', 'click', 'change'].forEach(function(ev){
     box.addEventListener(ev, function(e){
-      if (Date.now() >= ACT_HOLD) return;
-      const c = e.target.closest && e.target.closest('button, input, label, select');
-      if (!c || (skip && c.matches(skip))) return;
-      e.preventDefault();
-      e.stopPropagation();
+      if (!ctrl(e)) return;
+      /* 指で押したときは押し始めの判定に従う。キーボードなど押し始めが無いときはその場で判定 */
+      const b = (at && Date.now() - at < 1000) ? block : actBlocked(e);
+      if (ev === 'click') at = 0;
+      if (b) stop(e);
     }, true);
   });
 }
