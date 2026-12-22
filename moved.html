@@ -5,23 +5,10 @@
 <title>作業日程確認</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<style>
-/* ops の本番 (Go) から、このボードは使わない。ops の製造ボードに移った (12/18 金子さん) */
-:root{color-scheme:dark; --ground:#0E1312; --surface:#161D1B; --line:#3E4C48; --ink:#E7EDEA; --muted:#D1D9D5; --accent:#48BFA6;}
-html,body{margin:0; min-height:100%; background:var(--ground); color:var(--ink);
-  font-family:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic UI",system-ui,sans-serif;}
-main{max-width:520px; margin:18vh auto 0; padding:0 20px; box-sizing:border-box;}
-.box{background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:24px 22px;}
-h1{font-size:20px; margin:0 0 12px; color:var(--accent);}
-p{font-size:15px; line-height:1.8; margin:0; color:var(--muted);}
-</style>
+<!-- 12/22 ボードは閉じないことにした。開いたままの画面は 21:30 に古い設定でここへ来るので、ボードへ戻す -->
+<script>location.replace('index.html');</script>
 </head>
-<body>
-<main>
-  <div class="box">
-    <h1>作業日程確認は ops に移りました</h1>
-    <p>このページはもう使いません。<br>ops の製造ボードを開いてください。</p>
-  </div>
-</main>
+<body style="font-family:sans-serif; padding:24px;">
+<p><a href="index.html">作業日程確認を開く</a></p>
 </body>
 </html>
