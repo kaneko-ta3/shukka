@@ -530,7 +530,7 @@ button.chg.on{box-shadow:0 0 0 2px var(--ground), 0 0 0 4px var(--hl);}
 
 /* 画面右上に出る版数。ファイルを更新したらここを1つ上げます。
    表示されている数字で、新しいファイルが読み込まれているか確認できます。 */
-const BUILD = "v179";
+const BUILD = "v180";
 
 /* ================= 接続先 ================= */
 /* ★ Apps Script の「ウェブアプリのURL」（/exec で終わるもの）をここに貼ってください。
@@ -586,10 +586,25 @@ function forgetKey(){
 
 let KEY = loadKey();
 
+/* ★v180 ops に移したあと、この画面には「opsに移行しました」とだけ出す。
+   ops の凍結のボタンで切り替わり、取り消すと、開き直したときに元に戻る。 */
+function showMoved(){
+  dropSnaps();
+  if (document.getElementById("moved")) return;
+  const d = document.createElement("div");
+  d.id = "moved";
+  d.textContent = "opsに移行しました";
+  d.style.cssText = "position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;"
+    + "padding:20px;box-sizing:border-box;text-align:center;background:var(--ground);color:var(--ink);font-size:22px;font-weight:700;";
+  document.body.appendChild(d);
+  document.body.style.overflow = "hidden";
+}
+
 function call(api, params){
   const u = new URL(API);
   u.searchParams.set("api", api);
   u.searchParams.set("k", KEY);
+  u.searchParams.set("src", "board");   // ★v180 ops からの呼び出しと見分ける印
   Object.keys(params || {}).forEach(function(n){
     if (params[n] !== undefined && params[n] !== null) u.searchParams.set(n, params[n]);
   });
@@ -599,6 +614,7 @@ function call(api, params){
       return r.json();
     })
     .then(function(j){
+      if (j && j.moved){ showMoved(); return new Promise(function(){}); }
       if (j && j.error){
         /* 出荷指示の行が動いていた（サーバーが書き込まずに止めた）。最新を読み直します */
         if (/表の行が動いていました/.test(j.error)) setTimeout(function(){ load(false, true); }, 0);
